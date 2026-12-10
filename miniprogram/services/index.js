@@ -24,6 +24,7 @@ const METHODS = [
   'getDishes',
   'saveDish',
   'setDishEnabled',
+  'rebuildCounters',
   'uploadImage',
   'getMenus',
   'getMenu',

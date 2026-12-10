@@ -54,6 +54,8 @@ async function handle(action, payload, openid) {
       return uploadDishImage(payload, openid)
     case 'setDishEnabled':
       return setDishEnabled(payload, openid)
+    case 'rebuildCounters':
+      return rebuildCounters(payload, openid)
     case 'getMenus':
       return getMenus(payload, openid)
     case 'getMenu':
@@ -137,7 +139,8 @@ async function ensureSeed() {
           mealLabel: meal.label,
           dishIds: meal.dishIds.slice(),
           deadline: meal.deadline,
-          maxCount: meal.maxCount
+          maxCount: meal.maxCount,
+          reservedCount: 0
         }
       })
     }
@@ -617,10 +620,30 @@ async function createOrder(payload, openid) {
     .get()
   if (duplicated.data.length) throw new Error('该餐次你已预订')
 
-  const active = await col('orders')
-    .where({ menuId: menu.id, status: command.neq('cancelled') })
-    .count()
-  if (active.total >= menu.maxCount) throw new Error('该餐次已订满')
+  /**
+   * 防超卖闸门
+   *
+   * 云开发事务不支持 where 查询，没法把「统计已订份数 + 写订单」放进一个事务，
+   * 所以改用「原子自增 → 回读判断 → 超限回滚」：
+   * 并发下单时两次自增不会互相覆盖，最坏情况是"多拦一单"（少卖一份），
+   * 绝不会出现"卖了 81 份但只有 80 份餐"这种超卖。
+   */
+  const menuDocId = menu._id
+  await col('menus').doc(menuDocId).update({ data: { reservedCount: command.inc(1) } })
+
+  let usedCount = Number(menu.reservedCount || 0) + 1
+  try {
+    const afterInc = await col('menus').doc(menuDocId).get()
+    if (afterInc.data && typeof afterInc.data.reservedCount === 'number') {
+      usedCount = afterInc.data.reservedCount
+    }
+  } catch (err) {
+    console.warn('[createOrder] 回读计数失败，按本地估算判断：', (err && err.message) || err)
+  }
+  if (usedCount > menu.maxCount) {
+    await col('menus').doc(menuDocId).update({ data: { reservedCount: command.inc(-1) } })
+    throw new Error('该餐次已订满')
+  }
 
   const dishes = await loadDishesByIds(
     items.map(function (item) {
@@ -663,14 +686,24 @@ async function createOrder(payload, openid) {
   // 取餐码是 6 位随机数，量大了会撞号。控制台给 pickupCode 建唯一索引后，
   // 撞号会写入失败，这里换一个码重试，避免把错误直接抛给用户。
   let addRes = null
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      addRes = await col('orders').add({ data: order })
-      break
-    } catch (err) {
-      if (attempt === 2) throw new Error('取餐码生成失败，请重试')
-      order.pickupCode = lib.genPickupCode()
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        addRes = await col('orders').add({ data: order })
+        break
+      } catch (err) {
+        if (attempt === 2) throw new Error('取餐码生成失败，请重试')
+        order.pickupCode = lib.genPickupCode()
+      }
     }
+  } catch (err) {
+    // 订单没写成功，把刚才占用的份数还回去，否则计数会虚高导致后面的人订不了
+    try {
+      await col('menus').doc(menuDocId).update({ data: { reservedCount: command.inc(-1) } })
+    } catch (rollbackErr) {
+      console.error('[createOrder] 回滚份数失败：', (rollbackErr && rollbackErr.message) || rollbackErr)
+    }
+    throw err
   }
   return Object.assign({ id: addRes._id, openid: openid }, order)
 }
@@ -712,6 +745,19 @@ async function cancelOrder(payload, openid) {
   if (!doc || doc._openid !== openid) throw new Error('订单不存在')
   if (doc.status !== 'reserved') throw new Error('只有待取餐订单可以取消')
   await col('orders').doc(payload.orderId).update({ data: { status: 'cancelled' } })
+
+  // 取消后把占用的份数还回去，避免计数虚高把后面的人挡在门外
+  try {
+    const menuRes = await col('menus').where({ id: doc.menuId }).limit(1).get()
+    if (menuRes.data.length && Number(menuRes.data[0].reservedCount) > 0) {
+      await col('menus')
+        .doc(menuRes.data[0]._id)
+        .update({ data: { reservedCount: command.inc(-1) } })
+    }
+  } catch (err) {
+    console.warn('[cancelOrder] 归还份数失败：', (err && err.message) || err)
+  }
+
   doc.status = 'cancelled'
   return normalizeOrder(doc)
 }
@@ -1032,11 +1078,54 @@ async function publishMenu(payload, openid) {
     maxCount: maxCount
   }
   if (existRes.data.length) {
+    // 更新已有菜谱时不动 reservedCount，否则会把已订份数清零、导致超卖
     await col('menus').doc(existRes.data[0]._id).update({ data: data })
   } else {
+    data.reservedCount = 0
     await col('menus').add({ data: data })
   }
   return getMenu({ menuId: data.id }, openid)
+}
+
+/**
+ * 重算菜谱份数计数
+ *
+ * reservedCount 是防超卖的闸门，必须与真实订单数一致。
+ * 历史菜谱没有这个字段、或者手工改过数据之后，跑一次这个动作即可对齐。
+ */
+async function rebuildCounters(payload, openid) {
+  // 部署维护动作：允许从云开发控制台直接触发（那时没有 openid）。
+  // 小程序端调用一定带 openid，因此仍然要求管理员身份，不会被普通用户滥用。
+  if (openid) {
+    await lib.requireAdmin(openid)
+  } else {
+    console.log('[rebuildCounters] 控制台维护调用（无用户身份）')
+  }
+
+  const menusRes = await col('menus').limit(200).get()
+  const ordersRes = await col('orders')
+    .where({ status: command.neq('cancelled') })
+    .limit(1000)
+    .get()
+
+  const countMap = {}
+  ordersRes.data.forEach(function (order) {
+    countMap[order.menuId] = (countMap[order.menuId] || 0) + 1
+  })
+
+  const details = []
+  let fixed = 0
+  for (const menu of menusRes.data) {
+    const actual = countMap[menu.id] || 0
+    const before = typeof menu.reservedCount === 'number' ? menu.reservedCount : -1
+    if (before !== actual) {
+      await col('menus').doc(menu._id).update({ data: { reservedCount: actual } })
+      fixed++
+    }
+    details.push({ menuId: menu.id, before: before, actual: actual })
+  }
+
+  return { scanned: details.length, fixed: fixed, details: details }
 }
 
 async function getMenuStats(payload, openid) {

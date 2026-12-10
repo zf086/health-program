@@ -330,6 +330,67 @@ async function main() {
   const anyMenuDish = menusWithUrl[0].dishes[0]
   ok('菜谱里的菜品也带 imageUrl 字段（无图时为空串）', typeof anyMenuDish.imageUrl === 'string')
 
+  /* 防超卖：原子计数闸门 */
+  const dinnerDoc = cloud.__db.store.get('menus').find(function (m) { return m.id === dinner.id })
+  ok('下单后 reservedCount 已增加', dinnerDoc.reservedCount >= 1)
+
+  const limitedMenu = await call('publishMenu', {
+    date: dateUtil.addDays(today, 3),
+    mealType: 'breakfast',
+    dishIds: ['d01'],
+    deadline: '23:59',
+    maxCount: 1
+  }, ADMIN)
+  eq('新发布菜谱计数初始为 0', limitedMenu.reservedCount, 0)
+
+  const limitedOrder = await call('createOrder', {
+    menuId: limitedMenu.id,
+    items: [{ dishId: 'd01', qty: 1 }]
+  }, STAFF)
+  const limitedDoc = cloud.__db.store.get('menus').find(function (m) { return m.id === limitedMenu.id })
+  eq('下单后计数变为 1', limitedDoc.reservedCount, 1)
+
+  // 另一个账号先登录，再验证满额拦截
+  await call('login', {}, 'openid_other_user')
+  await throws('份数满额后拦截第二个用户', function () {
+    return call('createOrder', { menuId: limitedMenu.id, items: [{ dishId: 'd01', qty: 1 }] }, 'openid_other_user')
+  }, '已订满')
+
+  await call('cancelOrder', { orderId: limitedOrder.id }, STAFF)
+  const afterCancelDoc = cloud.__db.store.get('menus').find(function (m) { return m.id === limitedMenu.id })
+  eq('取消后计数归还为 0', afterCancelDoc.reservedCount, 0)
+
+  const reorderOther = await call('createOrder', {
+    menuId: limitedMenu.id,
+    items: [{ dishId: 'd01', qty: 1 }]
+  }, 'openid_other_user')
+  eq('取消释放额度后其他人可下单', reorderOther.status, 'reserved')
+
+  // 计数被人为改坏后，重算动作应对齐回真实订单数
+  const corruptDoc = cloud.__db.store.get('menus').find(function (m) { return m.id === limitedMenu.id })
+  corruptDoc.reservedCount = 99
+  const rebuild = await call('rebuildCounters', {}, ADMIN)
+  ok('重算动作扫描到菜谱', rebuild.scanned > 0)
+  ok('重算修复了不一致的计数', rebuild.fixed >= 1)
+  const fixedDoc = cloud.__db.store.get('menus').find(function (m) { return m.id === limitedMenu.id })
+  eq('重算后计数等于真实订单数', fixedDoc.reservedCount, 1)
+
+  await throws('职工不能触发重算', function () {
+    return call('rebuildCounters', {}, STAFF)
+  }, '仅管理员')
+
+  // 部署维护路径：云开发控制台的云端测试面板没有 openid，也必须能跑重算
+  cloud.__setOpenid(undefined)
+  const consoleRebuild = await api.main({ action: 'rebuildCounters', payload: {} })
+  ok('无用户身份时允许重算（控制台维护路径）', consoleRebuild.ok === true)
+  cloud.__setOpenid(STAFF)
+
+  // 无身份调用需要登录的接口时，应给出可读提示而不是底层 SDK 报错
+  cloud.__setOpenid(undefined)
+  const noIdentity = await api.main({ action: 'getMyOrders', payload: {} })
+  ok('无身份时返回可读提示', noIdentity.ok === false && /没有用户身份/.test(noIdentity.errMsg))
+  cloud.__setOpenid(STAFF)
+
   /* 订阅消息 */
   delete process.env.SUBSCRIBE_TEMPLATE_ID
   await throws('未配置模板时下发提醒报错', function () {

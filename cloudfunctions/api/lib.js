@@ -133,7 +133,16 @@ async function requireAdmin(openid) {
   return user
 }
 
+/**
+ * 读取登录态
+ *
+ * 注意：云开发控制台的「云端测试」面板直接触发函数，没有用户上下文，
+ * openid 会是 undefined。此时如果拿 undefined 去 where 查询，云开发会抛
+ * 「查询参数对象值不能均为undefined」这种难懂的底层错误，
+ * 所以在入口处直接判空并给出可读提示。
+ */
 async function getActiveSession(openid) {
+  if (!openid) return null
   const res = await col('sessions')
     .where({ _openid: openid, active: true })
     .limit(1)
@@ -142,6 +151,9 @@ async function getActiveSession(openid) {
 }
 
 async function requireSession(openid) {
+  if (!openid) {
+    throw new Error('当前调用没有用户身份（云函数测试面板不携带 openid），请在开发者工具 Console 或小程序内调用')
+  }
   const session = await getActiveSession(openid)
   if (!session) throw new Error('请先登录')
   return session

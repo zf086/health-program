@@ -44,6 +44,10 @@ const command = {
   },
   lt: function (value) {
     return new FakeCommand('lt', value)
+  },
+  /** 原子自增/自减：真实云开发由数据库保证原子性，这里顺序执行即可 */
+  inc: function (value) {
+    return new FakeCommand('inc', value)
   }
 }
 
@@ -72,6 +76,20 @@ function matchField(value, condition) {
   }
   if (Array.isArray(value)) return value.indexOf(condition) >= 0
   return value === condition
+}
+
+function applyUpdate(doc, data) {
+  Object.keys(data || {}).forEach(function (key) {
+    const value = data[key]
+    if (value instanceof FakeCommand) {
+      if (value.type === 'inc') {
+        const base = typeof doc[key] === 'number' ? doc[key] : 0
+        doc[key] = base + value.value
+      }
+      return
+    }
+    doc[key] = clone(value)
+  })
 }
 
 function matchDoc(doc, condition) {
@@ -141,7 +159,7 @@ class Query {
   async update(options) {
     const list = this._matched()
     list.forEach(function (doc) {
-      Object.assign(doc, clone(options.data))
+      applyUpdate(doc, options.data)
     })
     return { stats: { updated: list.length } }
   }
@@ -182,7 +200,7 @@ class Collection extends Query {
         if (!target) {
           throw new Error('document.update:fail document does not exist')
         }
-        Object.assign(target, clone(options.data))
+        applyUpdate(target, options.data)
         return { stats: { updated: 1 } }
       },
       async remove() {

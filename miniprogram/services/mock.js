@@ -85,7 +85,8 @@ function ensureSeed() {
         mealLabel: meal.label,
         dishIds: meal.dishIds.slice(),
         deadline: meal.deadline,
-        maxCount: meal.maxCount
+        maxCount: meal.maxCount,
+        reservedCount: 0
       })
     })
   }
@@ -104,6 +105,8 @@ function ensureSeed() {
   }
   orders.push(buildOrder('mock_staff_01', base, 'lunch', demoItems('lunch', 2), 'reserved', usedCodes))
   write(K.orders, orders)
+  // 种子里已有订单，按实际订单数对齐防超卖计数
+  syncMenuCounters()
 
   // 历史评价：让菜品评分在首次运行就有数据，同时保留部分订单"未评价"以便演示评价流程
   write(K.reviews, seedReviews(orders))
@@ -522,6 +525,40 @@ function getMenu(menuId) {
 
 /* ---------------- 订餐 ---------------- */
 
+/**
+ * 按真实订单数重算菜谱的 reservedCount
+ *
+ * reservedCount 是防超卖闸门，必须与「非取消订单数」一致；
+ * 历史数据或手工改动之后跑一次即可对齐。
+ */
+function syncMenuCounters() {
+  const menus = read(K.menus, [])
+  const orders = read(K.orders, [])
+  const countMap = {}
+  orders.forEach(function (o) {
+    if (o.status !== 'cancelled') countMap[o.menuId] = (countMap[o.menuId] || 0) + 1
+  })
+  const details = []
+  let fixed = 0
+  menus.forEach(function (menu) {
+    const actual = countMap[menu.id] || 0
+    const before = typeof menu.reservedCount === 'number' ? menu.reservedCount : -1
+    if (before !== actual) {
+      menu.reservedCount = actual
+      fixed++
+    }
+    details.push({ menuId: menu.id, before: before, actual: actual })
+  })
+  write(K.menus, menus)
+  return { scanned: menus.length, fixed: fixed, details: details }
+}
+
+/** 管理员可手动触发重算 */
+function rebuildCounters() {
+  requireAdmin()
+  return syncMenuCounters()
+}
+
 function createOrder(payload) {
   const session = requireSession()
   const menuId = payload.menuId
@@ -545,10 +582,11 @@ function createOrder(payload) {
   })
   if (duplicated) throw new Error('该餐次你已预订')
 
-  const activeCount = orders.filter(function (o) {
-    return o.menuId === menuId && o.status !== 'cancelled'
-  }).length
-  if (activeCount >= menu.maxCount) throw new Error('该餐次已订满')
+  // 与云函数同口径：用菜单上的 reservedCount 作为防超卖闸门
+  const menus = read(K.menus, [])
+  const target = menus.find(function (m) { return m.id === menuId })
+  const used = Number(target.reservedCount) || 0
+  if (used >= target.maxCount) throw new Error('该餐次已订满')
 
   const order = buildOrder(
     session.openid,
@@ -564,6 +602,9 @@ function createOrder(payload) {
   order.createdAt = Date.now()
   orders.unshift(order)
   write(K.orders, orders)
+
+  target.reservedCount = used + 1
+  write(K.menus, menus)
   return order
 }
 
@@ -591,6 +632,14 @@ function cancelOrder(orderId) {
   if (order.status !== 'reserved') throw new Error('只有待取餐订单可以取消')
   order.status = 'cancelled'
   write(K.orders, orders)
+
+  // 取消后归还占用的份数，避免计数虚高把后面的人挡在门外
+  const menus = read(K.menus, [])
+  const menu = menus.find(function (m) { return m.id === order.menuId })
+  if (menu) {
+    menu.reservedCount = Math.max(0, (Number(menu.reservedCount) || 0) - 1)
+    write(K.menus, menus)
+  }
   return order
 }
 
@@ -829,7 +878,8 @@ function publishMenu(payload) {
       mealLabel: mealLabel(mealType),
       dishIds: dishIds.slice(),
       deadline: deadline,
-      maxCount: maxCount
+      maxCount: maxCount,
+      reservedCount: 0
     }
     menus.push(menu)
   }
@@ -907,6 +957,7 @@ module.exports = {
   saveDish,
   setDishEnabled,
   uploadImage,
+  rebuildCounters,
   getMenus,
   getMenu,
   createOrder,

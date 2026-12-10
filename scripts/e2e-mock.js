@@ -193,6 +193,11 @@ async function main() {
   })
   eq('取消后可重新预订', reorder.status, 'reserved')
 
+  // 防超卖计数：重新预订后 reservedCount 应为 1（此前那一单已取消）
+  const menusAfterReorder = await services.getMenus(tomorrow)
+  const reorderMenu = menusAfterReorder.find(function (m) { return m.id === target.id })
+  eq('下单后 reservedCount 与有效订单数一致', reorderMenu.reservedCount, 1)
+
   // 取餐码必须唯一，否则管理员扫码会核销到别人的订单
   const myOrdersForCode = await services.getMyOrders()
   const codes = myOrdersForCode.map(function (o) {
@@ -217,6 +222,10 @@ async function main() {
   await throws('份数订满后拦截', function () {
     return services.createOrder({ menuId: limitedMenu.id, items: [{ dishId: 'd01', qty: 1 }] })
   }, '已订满')
+  const limitedAfter = (await services.getMenus(dateUtil.addDays(today, 2))).find(function (m) {
+    return m.id === limitedMenu.id
+  })
+  eq('被拦截的下单不会虚增计数', limitedAfter.reservedCount, 1)
 
   /* 管理员核销 */
   await services.login('admin')
@@ -389,6 +398,25 @@ async function main() {
   const uploaded = await services.uploadImage('wxfile://tmp/test.jpg')
   eq('无文件系统时 fileID 兜底为原路径', uploaded.fileID, 'wxfile://tmp/test.jpg')
   eq('本地模式预览链接与 fileID 一致', uploaded.url, 'wxfile://tmp/test.jpg')
+
+  /* 计数重算：人为改坏后能对齐回真实订单数 */
+  const allMenus = wx.getStorageSync('mvp_menus')
+  const corruptTarget = allMenus.find(function (m) { return m.id === limitedMenu.id })
+  corruptTarget.reservedCount = 99
+  wx.setStorageSync('mvp_menus', allMenus)
+
+  const rebuildResult = await services.rebuildCounters()
+  ok('重算扫描到菜谱', rebuildResult.scanned > 0)
+  ok('重算修复了不一致的计数', rebuildResult.fixed >= 1)
+  const fixedMenus = wx.getStorageSync('mvp_menus')
+  const fixedTarget = fixedMenus.find(function (m) { return m.id === limitedMenu.id })
+  eq('重算后计数等于真实订单数', fixedTarget.reservedCount, 1)
+
+  await services.logout()
+  await services.login('staff')
+  await throws('职工不能触发计数重算', function () {
+    return services.rebuildCounters()
+  }, '仅管理员')
 
   /* 订阅消息降级 */
   const sub = await subscribe.request('orderReminder')

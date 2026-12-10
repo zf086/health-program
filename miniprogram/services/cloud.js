@@ -52,6 +52,10 @@ module.exports = {
   setDishEnabled: function (dishId, enabled) {
     return call('setDishEnabled', { dishId: dishId, enabled: enabled })
   },
+  /** 重算菜谱份数计数（防超卖闸门对账） */
+  rebuildCounters: function () {
+    return call('rebuildCounters')
+  },
   /**
    * 上传菜品图片
    *
