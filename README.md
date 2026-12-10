@@ -16,6 +16,7 @@
 - [运行模式与部署](#运行模式与部署)
 - [自检与测试](#自检与测试)
 - [常见问题](#常见问题)
+- [问题排查记录](docs/问题排查记录.md)
 - [版本](#版本)
 - [已知限制与合规](#已知限制与合规)
 - [项目信息](#项目信息)
@@ -149,6 +150,10 @@ python scripts/gen-preview.py                            # 重新生成 docs/pre
 | iPhone 底部按钮被小黑条挡住 | 没做安全区适配 | `padding-bottom: calc(40rpx + env(safe-area-inset-bottom))` |
 | 列表滚动卡顿 | `setData` 传了整页大对象 | 只 set 变化的字段；长列表分页或虚拟列表 |
 | 上传时提示包体积超限 | 图片塞进了主包 | 图片一律走云存储，主包只放代码与 tabBar 图标 |
+| 云模式登录成功但页面仍显示未登录 | 云函数写入未带 `_openid`（云函数 `add` 不会自动写入） | 检查 `users` / `sessions` 写入是否显式带上 `_openid` |
+| 左侧找不到 `CLOUDFUNCTIONS` 分组 | 项目导入的是 `miniprogram` 子目录，或 AppID 与云环境不一致 | 重新导入仓库根目录，并核对 `project.config.json` 的 `appid` |
+
+云开发部署期的完整踩坑记录（12 个问题、根因与解法）见 [`docs/问题排查记录.md`](docs/问题排查记录.md)。
 
 ## 版本
 
