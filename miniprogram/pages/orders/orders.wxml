@@ -17,7 +17,7 @@
     <view class="card order-card" wx:for="{{orders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
       <view class="row">
         <view class="card-title">{{item.date}} {{item.mealLabel}}</view>
-        <view class="tag {{item.statusClass}}">{{item.statusText}}</view>
+        <view class="tag {{item.canReview ? 'tag-warn' : item.statusClass}}">{{item.canReview ? '待评价' : item.statusText}}</view>
       </view>
       <view class="muted item-text">{{item.itemText}}</view>
       <view class="row order-foot">

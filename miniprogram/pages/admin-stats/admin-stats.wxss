@@ -36,6 +36,41 @@
   color: #5A6270;
 }
 
+.dish-count-meta {
+  display: flex;
+  align-items: center;
+}
+
+.dish-count-meta .muted {
+  margin-right: 16rpx;
+}
+
+.review-avg {
+  font-size: 30rpx;
+  color: #F5A623;
+  font-weight: 500;
+}
+
+.tag-list {
+  margin-top: 16rpx;
+}
+
+.review-item {
+  padding: 18rpx 0;
+  border-top: 1rpx solid #EEF0F2;
+}
+
+.review-score {
+  font-size: 26rpx;
+  color: #F5A623;
+}
+
+.review-text {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: #1F2329;
+}
+
 .retry {
   width: 240rpx;
   margin: 32rpx auto 0;

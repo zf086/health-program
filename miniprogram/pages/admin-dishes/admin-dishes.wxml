@@ -1,0 +1,74 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="row">
+        <view class="card-title">菜品库</view>
+        <view class="muted">共 {{counts.total}} 道 · 未配图 {{counts.noImage}} 道</view>
+      </view>
+      <view class="muted tip">菜品信息（含图片、营养值）在这里维护一次，发布菜谱时直接选用。</view>
+      <view class="btn add-btn" bindtap="onAdd">+ 新增菜品</view>
+    </view>
+
+    <view class="toolbar">
+      <input
+        class="search"
+        placeholder="搜索菜名 / 分类"
+        value="{{keyword}}"
+        bindinput="onSearch"
+        confirm-type="search"
+      />
+    </view>
+
+    <view class="chips">
+      <view
+        class="chip {{filter === item.key ? 'active' : ''}}"
+        wx:for="{{filters}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onPickFilter"
+      >{{item.label}}</view>
+    </view>
+
+    <view wx:if="{{!dishes.length}}" class="empty">没有符合条件的菜品</view>
+
+    <view class="card dish-item" wx:for="{{dishes}}" wx:key="id">
+      <view class="dish-main" data-id="{{item.id}}" bindtap="onEdit">
+        <view class="dish-thumb" style="background-color: {{item.toneBg}};">
+          <image
+            wx:if="{{item.hasImage}}"
+            class="dish-thumb-img"
+            src="{{item.image}}"
+            mode="aspectFill"
+            lazy-load
+          />
+          <text wx:else class="dish-emoji">{{item.emoji}}</text>
+        </view>
+        <view class="dish-info">
+          <view class="dish-name">
+            {{item.name}}
+            <text wx:if="{{item.enabled === false}}" class="tag tag-gray">已停用</text>
+            <text wx:elif="{{!item.hasImage}}" class="tag tag-warn">未配图</text>
+          </view>
+          <view class="muted">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
+          <view class="muted">
+            <text wx:if="{{item.ratingCount}}">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
+            <text wx:else>暂无评价</text>
+          </view>
+        </view>
+        <view class="arrow">&gt;</view>
+      </view>
+      <view
+        class="toggle {{item.enabled === false ? '' : 'on'}}"
+        data-id="{{item.id}}"
+        catchtap="onToggle"
+      >{{item.enabled === false ? '启用' : '停用'}}</view>
+    </view>
+  </block>
+</view>

@@ -44,6 +44,10 @@ async function handle(action, payload, openid) {
       return saveProfile(payload, openid)
     case 'getDishes':
       return getDishes()
+    case 'saveDish':
+      return saveDish(payload, openid)
+    case 'setDishEnabled':
+      return setDishEnabled(payload, openid)
     case 'getMenus':
       return getMenus(payload, openid)
     case 'getMenu':
@@ -60,6 +64,16 @@ async function handle(action, payload, openid) {
       return lookupOrder(payload, openid)
     case 'verifyOrder':
       return verifyOrder(payload, openid)
+    case 'createReview':
+      return createReview(payload, openid)
+    case 'getOrderReview':
+      return getOrderReview(payload, openid)
+    case 'getMyReviews':
+      return getMyReviews(openid)
+    case 'getReviewSummary':
+      return getReviewSummary(payload, openid)
+    case 'sendReminder':
+      return sendReminder(payload, openid)
     case 'getIntakeRange':
       return getIntakeRange(payload, openid)
     case 'getPendingIntake':
@@ -80,7 +94,7 @@ async function ensureSeed() {
   if (countRes.total > 0) return { seeded: false }
 
   for (const dish of seed.DISHES) {
-    await col('dishes').add({ data: Object.assign({}, dish) })
+    await col('dishes').add({ data: Object.assign({ ratingAvg: 0, ratingCount: 0, enabled: true }, dish) })
   }
 
   const base = lib.today()
@@ -106,9 +120,11 @@ async function ensureSeed() {
 /* ---------------- 用户与会话 ---------------- */
 
 async function login(payload, openid) {
-  // 演示用：角色由前端选择。正式环境必须改为管理员在后台把 openid 加入管理员白名单，
-  // 或由企业微信/组织架构同步角色，不允许前端自选。
-  const role = payload.role === 'admin' ? 'admin' : 'staff'
+  // 角色由服务端判定，前端传什么都不作数：
+  // 管理员白名单来自云函数环境变量 ADMIN_OPENIDS（逗号分隔的 openid），
+  // 或云数据库 admins 集合（{ openid } 文档）。首次登录默认是职工。
+  const shouldBeAdmin = await checkAdmin(openid)
+  const role = shouldBeAdmin ? 'admin' : 'staff'
   const name = String(payload.name || '').trim()
 
   let user = await lib.getUser(openid)
@@ -121,9 +137,14 @@ async function login(payload, openid) {
     })
     const addRes = await col('users').add({ data: data })
     user = Object.assign({ _id: addRes._id, _openid: openid }, data)
-  } else if (name) {
-    await col('users').doc(user._id).update({ data: { name: name } })
-    user.name = name
+  } else {
+    const patch = {}
+    if (user.role !== role) patch.role = role
+    if (name) patch.name = name
+    if (Object.keys(patch).length) {
+      await col('users').doc(user._id).update({ data: patch })
+      Object.assign(user, patch)
+    }
   }
 
   const session = await lib.getActiveSession(openid)
@@ -139,6 +160,24 @@ async function login(payload, openid) {
     name: user.name,
     dept: user.dept,
     loginAt: Date.now()
+  }
+}
+
+/** 管理员判定：环境变量白名单优先，其次 admins 集合 */
+async function checkAdmin(openid) {
+  const list = String(process.env.ADMIN_OPENIDS || '')
+    .split(',')
+    .map(function (item) {
+      return item.trim()
+    })
+    .filter(Boolean)
+  if (list.indexOf(openid) >= 0) return true
+  try {
+    const res = await col('admins').where({ openid: openid }).limit(1).get()
+    return res.data.length > 0
+  } catch (err) {
+    // admins 集合不存在时不阻塞登录
+    return false
   }
 }
 
@@ -200,7 +239,70 @@ async function saveProfile(payload, openid) {
 
 async function getDishes() {
   const res = await col('dishes').limit(100).get()
-  return res.data
+  return res.data.map(function (d) {
+    return Object.assign({ enabled: true }, d)
+  })
+}
+
+/* ---------------- 菜品库维护（仅管理员） ---------------- */
+
+function toNumber(value) {
+  const num = Number(value)
+  return isFinite(num) && num >= 0 ? num : 0
+}
+
+/** 新增或编辑菜品；图片为云存储 fileID（前端 uploadFile 后传入） */
+async function saveDish(payload, openid) {
+  await lib.requireAdmin(openid)
+  const input = payload || {}
+  const name = String(input.name || '').trim()
+  if (!name) throw new Error('请填写菜品名称')
+  const kcal = Number(input.kcal)
+  if (!isFinite(kcal) || kcal <= 0) throw new Error('请填写有效的热量（kcal）')
+
+  const data = {
+    name: name,
+    category: seed.CATEGORIES.indexOf(input.category) >= 0 ? input.category : '主食',
+    portion: String(input.portion || '').trim() || '1份',
+    kcal: Math.round(kcal),
+    protein: Math.round(toNumber(input.protein) * 10) / 10,
+    fat: Math.round(toNumber(input.fat) * 10) / 10,
+    carb: Math.round(toNumber(input.carb) * 10) / 10,
+    sodium: Math.round(toNumber(input.sodium)),
+    allergens: (input.allergens || []).filter(function (a) {
+      return seed.ALLERGEN_OPTIONS.indexOf(a) >= 0
+    }),
+    emoji: String(input.emoji || ''),
+    image: String(input.image || ''),
+    enabled: input.enabled !== false
+  }
+
+  if (input.id) {
+    const exist = await col('dishes').where({ id: input.id }).limit(1).get()
+    if (!exist.data.length) throw new Error('菜品不存在')
+    await col('dishes').doc(exist.data[0]._id).update({ data: data })
+    return Object.assign({}, exist.data[0], data)
+  }
+
+  const doc = Object.assign(
+    {
+      id: 'd_' + Date.now().toString(36) + Math.floor(Math.random() * 1000).toString(36),
+      ratingAvg: 0,
+      ratingCount: 0,
+      createdAt: Date.now()
+    },
+    data
+  )
+  const addRes = await col('dishes').add({ data: doc })
+  return Object.assign({ _id: addRes._id }, doc)
+}
+
+async function setDishEnabled(payload, openid) {
+  await lib.requireAdmin(openid)
+  const exist = await col('dishes').where({ id: payload.dishId }).limit(1).get()
+  if (!exist.data.length) throw new Error('菜品不存在')
+  await col('dishes').doc(exist.data[0]._id).update({ data: { enabled: payload.enabled !== false } })
+  return Object.assign({}, exist.data[0], { enabled: payload.enabled !== false })
 }
 
 function decorateDish(dish, profile) {
@@ -210,7 +312,9 @@ function decorateDish(dish, profile) {
   })
   return Object.assign({}, dish, {
     conflict: conflict.length > 0,
-    conflictText: conflict.join('、')
+    conflictText: conflict.join('、'),
+    ratingAvg: Number(dish.ratingAvg) || 0,
+    ratingCount: Number(dish.ratingCount) || 0
   })
 }
 
@@ -412,6 +516,198 @@ async function verifyOrder(payload, openid) {
   return normalizeOrder(order)
 }
 
+/* ---------------- 评价 ---------------- */
+
+/** 评价：本人已核销订单，一单一次；评价后增量更新菜品评分 */
+async function createReview(payload, openid) {
+  await lib.requireSession(openid)
+  const orderId = payload && payload.orderId
+  let order
+  try {
+    const res = await col('orders').doc(orderId).get()
+    order = res.data
+  } catch (err) {
+    throw new Error('订单不存在')
+  }
+  if (!order || order._openid !== openid) throw new Error('订单不存在')
+  if (order.status !== 'completed') throw new Error('取餐核销后才能评价')
+
+  const dup = await col('reviews').where({ orderId: orderId }).limit(1).get()
+  if (dup.data.length) throw new Error('该订单已评价')
+
+  const rating = Math.round(Number(payload.rating) || 0)
+  if (rating < 1 || rating > 5) throw new Error('请选择 1~5 星评分')
+
+  const tags = (payload.tags || [])
+    .filter(function (tag) {
+      return lib.REVIEW_ALL_TAGS.indexOf(tag) >= 0
+    })
+    .slice(0, lib.REVIEW_MAX_TAGS)
+  const content = String(payload.content || '')
+    .trim()
+    .slice(0, lib.REVIEW_MAX_CONTENT)
+
+  const user = await lib.requireUser(openid)
+  const review = {
+    orderId: orderId,
+    userName: user.name || '职工',
+    date: order.date,
+    mealType: order.mealType,
+    mealLabel: order.mealLabel,
+    dishIds: (order.items || []).map(function (item) {
+      return item.dishId
+    }),
+    rating: rating,
+    tags: tags,
+    content: content,
+    createdAt: Date.now()
+  }
+  const addRes = await col('reviews').add({ data: review })
+
+  await updateDishRatings(review.dishIds, rating)
+  return Object.assign({ id: addRes._id, openid: openid }, review)
+}
+
+/** 增量更新菜品评分：avg' = (avg*count + rating) / (count+1) */
+async function updateDishRatings(dishIds, rating) {
+  if (!dishIds || !dishIds.length) return
+  const res = await col('dishes').where({ id: command.in(dishIds) }).limit(100).get()
+  for (const dish of res.data) {
+    const count = Number(dish.ratingCount) || 0
+    const avg = Number(dish.ratingAvg) || 0
+    await col('dishes')
+      .doc(dish._id)
+      .update({
+        data: {
+          ratingCount: count + 1,
+          ratingAvg: lib.roundAvg((avg * count + rating) / (count + 1))
+        }
+      })
+  }
+}
+
+async function getOrderReview(payload, openid) {
+  await lib.requireSession(openid)
+  const user = await lib.requireUser(openid)
+  const res = await col('reviews').where({ orderId: payload.orderId }).limit(1).get()
+  const review = res.data[0]
+  if (!review) return null
+  if (review._openid !== openid && user.role !== 'admin') return null
+  return Object.assign({}, review, { id: review._id })
+}
+
+async function getMyReviews(openid) {
+  await lib.requireSession(openid)
+  const res = await col('reviews')
+    .where({ _openid: openid })
+    .orderBy('createdAt', 'desc')
+    .limit(50)
+    .get()
+  return res.data.map(function (doc) {
+    return Object.assign({}, doc, { id: doc._id })
+  })
+}
+
+async function getReviewSummary(payload, openid) {
+  await lib.requireAdmin(openid)
+  const res = await col('reviews').where({ date: payload.date }).limit(200).get()
+  const reviews = res.data
+  const total = reviews.reduce(function (sum, r) {
+    return sum + (Number(r.rating) || 0)
+  }, 0)
+  const tagMap = {}
+  reviews.forEach(function (r) {
+    ;(r.tags || []).forEach(function (tag) {
+      tagMap[tag] = (tagMap[tag] || 0) + 1
+    })
+  })
+  const tags = Object.keys(tagMap)
+    .map(function (name) {
+      return {
+        name: name,
+        count: tagMap[name],
+        positive: lib.REVIEW_POSITIVE_TAGS.indexOf(name) >= 0
+      }
+    })
+    .sort(function (a, b) {
+      return b.count - a.count
+    })
+  return {
+    date: payload.date,
+    count: reviews.length,
+    avg: reviews.length ? lib.roundAvg(total / reviews.length) : 0,
+    tags: tags,
+    recent: reviews
+      .slice()
+      .sort(function (a, b) {
+        return b.createdAt - a.createdAt
+      })
+      .slice(0, 5)
+      .map(function (r) {
+        return {
+          id: r._id,
+          userName: lib.maskName(r.userName),
+          mealLabel: r.mealLabel,
+          rating: r.rating,
+          tags: r.tags,
+          content: r.content
+        }
+      })
+  }
+}
+
+/* ---------------- 订阅消息 ---------------- */
+
+/**
+ * 给某个餐次的待取餐职工发送一次性订阅消息
+ *
+ * 前提：
+ * 1. 云函数环境变量配置 SUBSCRIBE_TEMPLATE_ID（订阅消息模板 ID）；
+ * 2. 职工此前在小程序内点击过授权，且授权次数未被消耗完；
+ * 3. data 里的字段名（thing1/time2/thing3）必须与申请到的模板字段一致，否则会报 47003。
+ */
+async function sendReminder(payload, openid) {
+  await lib.requireAdmin(openid)
+  const templateId = process.env.SUBSCRIBE_TEMPLATE_ID
+  if (!templateId) throw new Error('未在云函数环境变量中配置 SUBSCRIBE_TEMPLATE_ID')
+
+  const date = payload.date
+  const mealType = payload.mealType
+  if (!date || !mealType) throw new Error('请指定日期与餐次')
+
+  const res = await col('orders')
+    .where({ date: date, mealType: mealType, status: 'reserved' })
+    .limit(1000)
+    .get()
+
+  const openids = []
+  res.data.forEach(function (order) {
+    if (openids.indexOf(order._openid) < 0) openids.push(order._openid)
+  })
+
+  const result = { total: openids.length, sent: 0, failed: 0 }
+  for (const target of openids) {
+    try {
+      await lib.cloud.openapi.subscribeMessage.send({
+        touser: target,
+        templateId: templateId,
+        page: 'pages/orders/orders',
+        data: {
+          thing1: { value: String(payload.title || '订餐取餐提醒').slice(0, 20) },
+          time2: { value: date + ' ' + (lib.MEAL_LABEL[mealType] || mealType) },
+          thing3: { value: String(payload.remark || '请按时到食堂取餐').slice(0, 20) }
+        },
+        miniprogramState: 'formal'
+      })
+      result.sent++
+    } catch (err) {
+      // 用户未授权 / 授权已用完都会失败，属于正常情况，统计后跳过
+      result.failed++
+    }
+  }
+  return result
+}
+
 /* ---------------- 营养统计 ---------------- */
 
 function sumTotals(orders) {
@@ -531,6 +827,11 @@ async function getMenuStats(payload, openid) {
     : []
 
   const summary = { reserved: 0, completed: 0, pending: 0, cancelled: 0, verifyRate: 0 }
+  const dishRes = await col('dishes').limit(100).get()
+  const dishMap = {}
+  dishRes.data.forEach(function (d) {
+    dishMap[d.id] = d
+  })
   const list = menus.map(function (menu) {
     const related = orders.filter(function (o) {
       return o.menuId === menu.id
@@ -559,7 +860,14 @@ async function getMenuStats(payload, openid) {
       })
     const dishCounts = Object.keys(countMap)
       .map(function (id) {
-        return { dishId: id, name: countMap[id].name, qty: countMap[id].qty }
+        const dish = dishMap[id]
+        return {
+          dishId: id,
+          name: countMap[id].name,
+          qty: countMap[id].qty,
+          ratingAvg: dish ? Number(dish.ratingAvg) || 0 : 0,
+          ratingCount: dish ? Number(dish.ratingCount) || 0 : 0
+        }
       })
       .sort(function (a, b) {
         return b.qty - a.qty

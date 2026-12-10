@@ -32,6 +32,10 @@
     <block wx:if="{{isAdmin}}">
       <view class="section-title">食堂管理</view>
       <view class="card">
+        <view class="menu-item" bindtap="onDishes">
+          <text>菜品库管理</text>
+          <text class="arrow">&gt;</text>
+        </view>
         <view class="menu-item" bindtap="onPublish">
           <text>发布菜谱</text>
           <text class="arrow">&gt;</text>

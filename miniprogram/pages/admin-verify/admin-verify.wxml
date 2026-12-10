@@ -5,7 +5,15 @@
 
   <block wx:else>
     <view class="card">
-      <view class="card-title">输入职工取餐码</view>
+      <view class="card-title">核销取餐码</view>
+      <view class="muted">扫职工取餐码，或手动输入 6 位数字</view>
+
+      <view class="btn scan-btn {{scanning ? 'disabled' : ''}}" bindtap="onScan">
+        {{scanning ? '正在打开相机...' : '扫码核销'}}
+      </view>
+
+      <view class="divider"></view>
+
       <view class="form-item">
         <input
           class="code-input"
@@ -16,7 +24,7 @@
           bindinput="onInput"
         />
       </view>
-      <view class="btn {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中...' : '查询订单'}}</view>
+      <view class="btn btn-plain {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中...' : '查询订单'}}</view>
       <view class="muted tip">演示数据里，职工「张晓」今日午餐的取餐码可在「我的订单」中查看。</view>
     </view>
 
@@ -53,6 +61,19 @@
         <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify">{{verifying ? '核销中...' : '确认核销'}}</view>
       </view>
       <view wx:else class="notice notice-ok">该订单当前状态为「{{statusText}}」，无需重复核销。</view>
+    </block>
+
+    <block wx:if="{{recent.length}}">
+      <view class="section-title">本次核销记录</view>
+      <view class="card">
+        <view class="recent-item" wx:for="{{recent}}" wx:key="code">
+          <view class="recent-main">
+            <view class="recent-code">{{item.code}} · {{item.mealLabel}}</view>
+            <view class="muted">{{item.itemText}}</view>
+          </view>
+          <view class="muted">{{item.time}}</view>
+        </view>
+      </view>
     </block>
   </block>
 </view>

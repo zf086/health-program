@@ -9,6 +9,7 @@
 const config = require('../config.js')
 const mock = require('./mock.js')
 const cloud = require('./cloud.js')
+const seed = require('./seed.js')
 
 const adapter = config.USE_CLOUD ? cloud : mock
 
@@ -21,6 +22,9 @@ const METHODS = [
   'getProfile',
   'saveProfile',
   'getDishes',
+  'saveDish',
+  'setDishEnabled',
+  'uploadImage',
   'getMenus',
   'getMenu',
   'createOrder',
@@ -29,6 +33,10 @@ const METHODS = [
   'cancelOrder',
   'verifyOrder',
   'lookupOrder',
+  'createReview',
+  'getOrderReview',
+  'getMyReviews',
+  'getReviewSummary',
   'getIntakeRange',
   'getPendingIntake',
   'publishMenu',
@@ -49,7 +57,12 @@ function wrap(name) {
   }
 }
 
-const api = { isCloud: config.USE_CLOUD, version: config.VERSION }
+const api = {
+  isCloud: config.USE_CLOUD,
+  version: config.VERSION,
+  CATEGORIES: seed.CATEGORIES,
+  ALLERGEN_OPTIONS: seed.ALLERGEN_OPTIONS
+}
 
 METHODS.forEach(function (name) {
   api[name] = wrap(name)

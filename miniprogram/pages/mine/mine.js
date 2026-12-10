@@ -52,6 +52,10 @@ Page({
     wx.navigateTo({ url: '/pages/admin-publish/admin-publish' })
   },
 
+  onDishes() {
+    wx.navigateTo({ url: '/pages/admin-dishes/admin-dishes' })
+  },
+
   onVerify() {
     wx.navigateTo({ url: '/pages/admin-verify/admin-verify' })
   },

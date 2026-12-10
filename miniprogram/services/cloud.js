@@ -46,6 +46,39 @@ module.exports = {
   getDishes: function () {
     return call('getDishes')
   },
+  saveDish: function (payload) {
+    return call('saveDish', payload)
+  },
+  setDishEnabled: function (dishId, enabled) {
+    return call('setDishEnabled', { dishId: dishId, enabled: enabled })
+  },
+  /**
+   * 上传菜品图片到云存储
+   *
+   * 云存储权限建议设为「所有用户可读、仅创建者可写」，
+   * 这样前端可以直接用返回的 fileID 展示，写入仍受限制。
+   */
+  uploadImage: function (tempFilePath, ext) {
+    return new Promise(function (resolve, reject) {
+      if (!tempFilePath) {
+        reject(new Error('缺少图片文件'))
+        return
+      }
+      const suffix = ext || (String(tempFilePath).match(/\.(\w+)$/) || [])[1] || 'jpg'
+      const cloudPath =
+        'dish-images/' + Date.now() + '_' + Math.floor(Math.random() * 100000) + '.' + suffix
+      wx.cloud.uploadFile({
+        cloudPath: cloudPath,
+        filePath: tempFilePath,
+        success: function (res) {
+          resolve(res.fileID)
+        },
+        fail: function (err) {
+          reject(new Error((err && err.errMsg) || '图片上传失败'))
+        }
+      })
+    })
+  },
   getMenus: function (date) {
     return call('getMenus', { date: date })
   },
@@ -69,6 +102,18 @@ module.exports = {
   },
   lookupOrder: function (pickupCode) {
     return call('lookupOrder', { pickupCode: pickupCode })
+  },
+  createReview: function (payload) {
+    return call('createReview', payload)
+  },
+  getOrderReview: function (orderId) {
+    return call('getOrderReview', { orderId: orderId })
+  },
+  getMyReviews: function () {
+    return call('getMyReviews')
+  },
+  getReviewSummary: function (date) {
+    return call('getReviewSummary', { date: date })
   },
   getIntakeRange: function (days) {
     return call('getIntakeRange', { days: days })

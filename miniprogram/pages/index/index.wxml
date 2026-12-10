@@ -22,7 +22,17 @@
     >{{item.label}}</view>
   </view>
 
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+  <!-- 骨架屏：首屏加载时给出结构占位，比纯文字「加载中」体验更稳定 -->
+  <block wx:if="{{loading}}">
+    <view class="card skeleton-card" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+      <view class="skeleton-thumb"></view>
+      <view class="skeleton-lines">
+        <view class="skeleton-line w60"></view>
+        <view class="skeleton-line w40"></view>
+        <view class="skeleton-line w80"></view>
+      </view>
+    </view>
+  </block>
 
   <view wx:elif="{{error}}" class="empty">
     <view>{{error}}</view>
@@ -47,11 +57,32 @@
     <view class="section-title">菜品与营养（每份）</view>
 
     <view class="card dish-card" wx:for="{{dishes}}" wx:key="id">
-      <view class="row">
-        <view class="dish-name">{{item.name}}</view>
-        <view class="dish-kcal">{{item.kcal}} kcal</view>
+      <view class="dish-head">
+        <view class="dish-thumb" style="background-color: {{item.toneBg}};">
+          <image
+            wx:if="{{item.hasImage}}"
+            class="dish-thumb-img"
+            src="{{item.image}}"
+            mode="aspectFill"
+            lazy-load
+            data-id="{{item.id}}"
+            binderror="onImageError"
+          />
+          <text wx:else class="dish-emoji">{{item.emoji}}</text>
+        </view>
+        <view class="dish-title">
+          <view class="row">
+            <view class="dish-name">{{item.name}}</view>
+            <view class="dish-kcal">{{item.kcal}} kcal</view>
+          </view>
+          <view class="dish-meta">
+            <text class="muted">{{item.category}} · {{item.portion}}</text>
+            <text wx:if="{{item.ratingCount}}" class="rating" style="color: {{item.toneFg}};">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
+            <text wx:else class="muted">暂无评价</text>
+          </view>
+        </view>
       </view>
-      <view class="muted">{{item.category}} · {{item.portion}}</view>
+
       <view class="macro-row">
         <text class="macro">蛋白质 {{item.protein}}g</text>
         <text class="macro">脂肪 {{item.fat}}g</text>

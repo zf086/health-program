@@ -16,6 +16,24 @@ const command = db.command
 const MAX_QTY_PER_DISH = 3
 const MEAL_LABEL = { breakfast: '早餐', lunch: '午餐', dinner: '晚餐' }
 
+/* 评价规则（与 miniprogram/utils/review.js 保持一致） */
+const REVIEW_POSITIVE_TAGS = ['口味好', '份量足', '温度合适', '菜品新鲜', '搭配合理']
+const REVIEW_NEGATIVE_TAGS = ['偏咸', '偏油', '偏淡', '份量偏少']
+const REVIEW_ALL_TAGS = REVIEW_POSITIVE_TAGS.concat(REVIEW_NEGATIVE_TAGS)
+const REVIEW_MAX_CONTENT = 200
+const REVIEW_MAX_TAGS = 3
+
+function roundAvg(value) {
+  return Math.round((Number(value) || 0) * 10) / 10
+}
+
+function maskName(name) {
+  const str = String(name || '')
+  if (!str) return '匿名职工'
+  if (str.length === 1) return str
+  return str.charAt(0) + new Array(str.length).join('*')
+}
+
 function col(name) {
   return db.collection(name)
 }
@@ -136,6 +154,13 @@ module.exports = {
   col,
   MAX_QTY_PER_DISH,
   MEAL_LABEL,
+  REVIEW_POSITIVE_TAGS,
+  REVIEW_NEGATIVE_TAGS,
+  REVIEW_ALL_TAGS,
+  REVIEW_MAX_CONTENT,
+  REVIEW_MAX_TAGS,
+  roundAvg,
+  maskName,
   pad,
   formatDate,
   parseDate,

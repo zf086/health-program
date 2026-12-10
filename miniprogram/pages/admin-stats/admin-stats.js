@@ -7,6 +7,7 @@ Page({
     stats: null,
     summary: null,
     menus: [],
+    review: null,
     loading: true,
     error: ''
   },
@@ -28,9 +29,17 @@ Page({
         self.setData({
           stats: stats,
           summary: stats.summary,
-          menus: stats.menus,
-          loading: false
+          menus: stats.menus
         })
+        // 评价数据独立获取，失败不影响备餐统计
+        return services
+          .getReviewSummary(self.data.date)
+          .catch(function () {
+            return null
+          })
+      })
+      .then(function (review) {
+        self.setData({ review: review, loading: false })
       })
       .catch(function (err) {
         self.setData({ loading: false, error: err.message || '加载失败' })

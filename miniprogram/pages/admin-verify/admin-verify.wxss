@@ -6,6 +6,33 @@
   padding: 16rpx 0;
 }
 
+.scan-btn {
+  margin-top: 24rpx;
+}
+
 .tip {
   margin-top: 20rpx;
+}
+
+.recent-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #EEF0F2;
+}
+
+.recent-item:last-child {
+  border-bottom: none;
+}
+
+.recent-main {
+  flex: 1;
+  min-width: 0;
+  margin-right: 16rpx;
+}
+
+.recent-code {
+  font-size: 28rpx;
+  color: #1F2329;
 }

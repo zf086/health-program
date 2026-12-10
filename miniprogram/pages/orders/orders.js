@@ -27,15 +27,26 @@ Page({
           self.setData({ orders: [], loading: false })
           return null
         }
-        return services.getMyOrders()
+        return Promise.all([
+          services.getMyOrders(),
+          services.getMyReviews().catch(function () {
+            return []
+          })
+        ])
       })
-      .then(function (orders) {
-        if (!orders) return
+      .then(function (res) {
+        if (!res) return
+        const orders = res[0]
+        const reviewed = {}
+        ;(res[1] || []).forEach(function (review) {
+          reviewed[review.orderId] = true
+        })
         const list = orders.map(function (order) {
           return Object.assign({}, order, {
             statusText: STATUS_TEXT[order.status] || order.status,
             statusClass: STATUS_CLASS[order.status] || '',
             createdText: dateUtil.formatDateTime(order.createdAt),
+            canReview: order.status === 'completed' && !reviewed[order.id],
             itemText: order.items
               .map(function (item) {
                 return item.name + '×' + item.qty

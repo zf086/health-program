@@ -1,5 +1,6 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
+const dishUtil = require('../../utils/dish.js')
 
 const MEAL_TYPES = [
   { type: 'breakfast', label: '早餐', deadline: '08:30' },
@@ -42,13 +43,15 @@ Page({
         return Promise.all([services.getDishes(), services.getMenus(self.data.date)])
       })
       .then(function (res) {
-        const allDishes = res[0]
+        const allDishes = res[0].filter(function (d) {
+          return d.enabled !== false
+        })
         const menus = res[1]
         const menu = menus.find(function (m) {
           return m.mealType === self.data.mealType
         })
         const selectedIds = menu ? menu.dishIds : []
-        const dishes = allDishes.map(function (d) {
+        const dishes = dishUtil.decorateList(allDishes).map(function (d) {
           return Object.assign({}, d, { selected: selectedIds.indexOf(d.id) >= 0 })
         })
         const meal = MEAL_TYPES.find(function (m) {
@@ -69,6 +72,10 @@ Page({
 
   onDateChange(e) {
     this.setData({ date: e.detail.value }, this.load.bind(this))
+  },
+
+  onGoDishes() {
+    wx.navigateTo({ url: '/pages/admin-dishes/admin-dishes' })
   },
 
   onPickMeal(e) {

@@ -62,6 +62,39 @@
   margin-bottom: 20rpx;
 }
 
+.dish-head {
+  display: flex;
+  align-items: center;
+}
+
+.dish-thumb {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 16rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dish-thumb-img {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 16rpx;
+}
+
+.dish-emoji {
+  font-size: 52rpx;
+  line-height: 1;
+}
+
+.dish-title {
+  flex: 1;
+  min-width: 0;
+}
+
 .dish-name {
   font-size: 30rpx;
   font-weight: 500;
@@ -70,12 +103,27 @@
 .dish-kcal {
   font-size: 28rpx;
   color: #1E9C8A;
+  flex-shrink: 0;
+}
+
+.dish-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 4rpx;
+}
+
+.rating {
+  font-size: 24rpx;
+  margin-left: 16rpx;
 }
 
 .macro-row {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 12rpx;
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid #F0F1F3;
 }
 
 .macro {
@@ -87,4 +135,54 @@
 .retry {
   width: 240rpx;
   margin: 32rpx auto 0;
+}
+
+/* 骨架屏 */
+.skeleton-card {
+  display: flex;
+  align-items: center;
+}
+
+.skeleton-thumb {
+  width: 104rpx;
+  height: 104rpx;
+  border-radius: 16rpx;
+  margin-right: 20rpx;
+  background-color: #EEF0F2;
+  flex-shrink: 0;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+.skeleton-lines {
+  flex: 1;
+}
+
+.skeleton-line {
+  height: 22rpx;
+  border-radius: 11rpx;
+  background-color: #EEF0F2;
+  margin-bottom: 14rpx;
+  animation: shimmer 1.2s ease-in-out infinite;
+}
+
+.skeleton-line.w40 {
+  width: 40%;
+}
+
+.skeleton-line.w60 {
+  width: 60%;
+}
+
+.skeleton-line.w80 {
+  width: 80%;
+}
+
+@keyframes shimmer {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
 }

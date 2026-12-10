@@ -1,0 +1,107 @@
+.tip {
+  margin-top: 8rpx;
+}
+
+.add-btn {
+  margin-top: 20rpx;
+}
+
+.toolbar {
+  margin-bottom: 16rpx;
+}
+
+.search {
+  background-color: #FFFFFF;
+  border-radius: 12rpx;
+  padding: 18rpx 24rpx;
+  font-size: 27rpx;
+}
+
+.chips {
+  display: flex;
+  margin-bottom: 20rpx;
+}
+
+.chip {
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  font-size: 25rpx;
+  background-color: #FFFFFF;
+  color: #5A6270;
+  margin-right: 16rpx;
+  border: 1rpx solid #E6E8EB;
+}
+
+.chip.active {
+  background-color: #EAF6F4;
+  border-color: #1E9C8A;
+  color: #1E9C8A;
+}
+
+.dish-item {
+  padding: 20rpx 24rpx;
+}
+
+.dish-main {
+  display: flex;
+  align-items: center;
+}
+
+.dish-thumb {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 14rpx;
+  margin-right: 20rpx;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.dish-thumb-img {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 14rpx;
+}
+
+.dish-emoji {
+  font-size: 46rpx;
+  line-height: 1;
+}
+
+.dish-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.dish-name {
+  font-size: 29rpx;
+  font-weight: 500;
+}
+
+.arrow {
+  color: #C4C7CC;
+  font-size: 28rpx;
+  margin-left: 12rpx;
+}
+
+.toggle {
+  margin-top: 16rpx;
+  text-align: center;
+  font-size: 24rpx;
+  padding: 10rpx 0;
+  border-radius: 10rpx;
+  background-color: #F0F1F3;
+  color: #5A6270;
+}
+
+.toggle.on {
+  background-color: #FDECEC;
+  color: #D93026;
+}
+
+.retry {
+  width: 240rpx;
+  margin: 32rpx auto 0;
+}

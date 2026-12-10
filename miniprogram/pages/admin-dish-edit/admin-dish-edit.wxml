@@ -1,0 +1,109 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">菜品图片</view>
+      <view class="muted">建议正方形、单张 ≤ 200 KB；上传前会自动压缩。</view>
+
+      <view class="image-row">
+        <view class="image-box" bindtap="onPickImage">
+          <image wx:if="{{form.image}}" class="image-preview" src="{{form.image}}" mode="aspectFill" />
+          <view wx:else class="image-empty">
+            <text class="image-plus">＋</text>
+            <text class="muted">上传实拍图</text>
+          </view>
+          <view wx:if="{{uploading}}" class="image-mask">上传中...</view>
+        </view>
+        <view class="image-actions">
+          <view class="btn btn-plain small" bindtap="onPickImage">{{form.image ? '更换图片' : '选择图片'}}</view>
+          <view wx:if="{{form.image}}" class="btn btn-gray small" bindtap="onRemoveImage">移除图片</view>
+          <view wx:if="{{imageText}}" class="muted">当前 {{imageText}}</view>
+          <view class="muted">不传图片时，列表会用分类色块 + emoji 兜底显示。</view>
+        </view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">基础信息</view>
+
+      <view class="form-item">
+        <view class="form-label">菜品名称</view>
+        <input
+          class="form-value"
+          placeholder="如：小米粥"
+          value="{{form.name}}"
+          data-field="name"
+          bindinput="onInput"
+        />
+      </view>
+
+      <picker mode="selector" range="{{categories}}" value="{{categoryIndex}}" bindchange="onCategoryChange">
+        <view class="form-item">
+          <view class="form-label">分类</view>
+          <view class="form-value">{{form.category}}</view>
+        </view>
+      </picker>
+
+      <view class="form-item">
+        <view class="form-label">份量</view>
+        <input
+          class="form-value"
+          placeholder="如：1碗(250ml)"
+          value="{{form.portion}}"
+          data-field="portion"
+          bindinput="onInput"
+        />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">营养成分（每份）</view>
+      <view class="muted">数据由食堂按实际配方核定；留空按 0 处理。</view>
+
+      <view class="form-item">
+        <view class="form-label">热量（kcal）</view>
+        <input class="form-value" type="digit" placeholder="必填" value="{{form.kcal}}" data-field="kcal" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">蛋白质（g）</view>
+        <input class="form-value" type="digit" value="{{form.protein}}" data-field="protein" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">脂肪（g）</view>
+        <input class="form-value" type="digit" value="{{form.fat}}" data-field="fat" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">碳水（g）</view>
+        <input class="form-value" type="digit" value="{{form.carb}}" data-field="carb" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">钠（mg）</view>
+        <input class="form-value" type="digit" value="{{form.sodium}}" data-field="sodium" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过敏原</view>
+      <view class="muted">勾选后，职工菜谱页会对相应过敏人群给出提醒。</view>
+      <view class="chips">
+        <view
+          class="chip {{item.checked ? 'active' : ''}}"
+          wx:for="{{allergens}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="onToggleAllergen"
+        >{{item.name}}</view>
+      </view>
+    </view>
+
+    <view class="safe-bottom">
+      <view class="btn {{saving || uploading ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中...' : '保存菜品'}}</view>
+    </view>
+  </block>
+</view>

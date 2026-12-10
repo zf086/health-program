@@ -10,14 +10,16 @@
 
 const dateUtil = require('../utils/date.js')
 const nutrition = require('../utils/nutrition.js')
+const reviewUtil = require('../utils/review.js')
 const seed = require('./seed.js')
 
 const K = {
-  seeded: 'mvp_seeded_v1',
+  seeded: 'mvp_seeded_v2',
   users: 'mvp_users',
   dishes: 'mvp_dishes',
   menus: 'mvp_menus',
   orders: 'mvp_orders',
+  reviews: 'mvp_reviews',
   session: 'mvp_session'
 }
 
@@ -53,7 +55,12 @@ function mealLabel(type) {
 
 function ensureSeed() {
   if (read(K.seeded, false)) return
-  write(K.dishes, seed.DISHES)
+  write(
+    K.dishes,
+    seed.DISHES.map(function (d) {
+      return Object.assign({}, d, { ratingAvg: 0, ratingCount: 0, enabled: true })
+    })
+  )
 
   const base = dateUtil.today()
   const menus = []
@@ -85,6 +92,11 @@ function ensureSeed() {
   }
   orders.push(buildOrder('mock_staff_01', base, 'lunch', demoItems('lunch', 2), 'reserved'))
   write(K.orders, orders)
+
+  // 历史评价：让菜品评分在首次运行就有数据，同时保留部分订单"未评价"以便演示评价流程
+  write(K.reviews, seedReviews(orders))
+  rebuildDishRatings()
+
   write(K.seeded, true)
 }
 
@@ -137,6 +149,96 @@ function buildOrder(openid, date, mealType, items, status) {
     createdAt: dateUtil.toTimestamp(date, status === 'completed' ? '08:10' : '09:00'),
     verifiedAt: status === 'completed' ? dateUtil.toTimestamp(date, '12:05') : null
   }
+}
+
+/* ---------------- 评价（演示数据） ---------------- */
+
+const REVIEW_TEMPLATES = [
+  { rating: 5, tags: ['口味好', '份量足'], content: '荤素搭配合理，米饭软硬刚好。' },
+  { rating: 4, tags: ['菜品新鲜', '温度合适'], content: '' },
+  { rating: 5, tags: ['口味好', '搭配合理'], content: '今天的鱼很新鲜，汤也不油。' },
+  { rating: 3, tags: ['偏咸'], content: '汤有点咸，建议少放一点盐。' },
+  { rating: 4, tags: ['份量足'], content: '' },
+  { rating: 5, tags: ['口味好', '温度合适'], content: '出锅就吃，温度合适。' },
+  { rating: 2, tags: ['偏油', '份量偏少'], content: '红烧肉偏油，青菜份量可以再多些。' },
+  { rating: 4, tags: ['菜品新鲜'], content: '' }
+]
+
+const EXTRA_REVIEWERS = ['王倩', '刘洋', '陈静']
+
+function seedReviews(orders) {
+  const reviews = []
+  const completed = orders.filter(function (o) {
+    return o.status === 'completed'
+  })
+  completed.forEach(function (order, index) {
+    // 每 5 单留 1 单不评价，保证「待评价」状态在演示中能看到
+    if (index % 5 === 4) return
+    const tpl = REVIEW_TEMPLATES[index % REVIEW_TEMPLATES.length]
+    reviews.push({
+      id: uid('rev'),
+      orderId: order.id,
+      openid: order.openid,
+      userName: '张晓',
+      date: order.date,
+      mealType: order.mealType,
+      mealLabel: order.mealLabel,
+      dishIds: order.items.map(function (item) {
+        return item.dishId
+      }),
+      rating: tpl.rating,
+      tags: tpl.tags.slice(),
+      content: tpl.content,
+      createdAt: (order.verifiedAt || order.createdAt) + 30 * 60 * 1000
+    })
+  })
+
+  // 其他职工的同期评价，让菜品评分更有代表性（演示数据，不关联真实用户表）
+  const menus = read(K.menus, [])
+  EXTRA_REVIEWERS.forEach(function (name, index) {
+    const date = dateUtil.addDays(dateUtil.today(), -(index + 1))
+    const mealType = index % 2 === 0 ? 'lunch' : 'dinner'
+    const menu = menus.find(function (m) {
+      return m.date === date && m.mealType === mealType
+    })
+    if (!menu) return
+    const tpl = REVIEW_TEMPLATES[(index + 3) % REVIEW_TEMPLATES.length]
+    reviews.push({
+      id: uid('rev'),
+      orderId: 'seed_rev_' + index,
+      openid: 'mock_staff_0' + (index + 2),
+      userName: name,
+      date: date,
+      mealType: menu.mealType,
+      mealLabel: menu.mealLabel,
+      dishIds: menu.dishIds.slice(0, 4),
+      rating: tpl.rating,
+      tags: tpl.tags.slice(),
+      content: tpl.content,
+      createdAt: dateUtil.toTimestamp(date, '12:40')
+    })
+  })
+  return reviews
+}
+
+/** 按全部评价重算菜品评分（写入 dishes，菜谱页直接读，无需额外请求） */
+function rebuildDishRatings() {
+  const dishes = read(K.dishes, [])
+  const reviews = read(K.reviews, [])
+  const stat = {}
+  reviews.forEach(function (rev) {
+    ;(rev.dishIds || []).forEach(function (id) {
+      stat[id] = stat[id] || { sum: 0, count: 0 }
+      stat[id].sum += Number(rev.rating) || 0
+      stat[id].count += 1
+    })
+  })
+  dishes.forEach(function (dish) {
+    const s = stat[dish.id]
+    dish.ratingCount = s ? s.count : 0
+    dish.ratingAvg = s ? reviewUtil.roundAvg(s.sum / s.count) : 0
+  })
+  write(K.dishes, dishes)
 }
 
 /* ---------------- 会话与用户 ---------------- */
@@ -229,7 +331,137 @@ function saveProfile(profile) {
 /* ---------------- 菜品与菜谱 ---------------- */
 
 function getDishes() {
-  return read(K.dishes, []).map(function (d) { return Object.assign({}, d) })
+  return read(K.dishes, []).map(function (d) {
+    return Object.assign({ enabled: true }, d)
+  })
+}
+
+/* ---------------- 菜品库维护（仅管理员） ---------------- */
+
+function toNumber(value) {
+  const num = Number(value)
+  return isFinite(num) && num >= 0 ? num : 0
+}
+
+/**
+ * 上传菜品图片
+ *
+ * 本地演示模式下没有云存储，用 wx.getFileSystemManager().saveFile 把临时文件
+ * 转存到小程序本地用户目录（wxfile://usr/...），重启后仍然有效。
+ * 云开发模式下由 services/cloud.js 改为上传云存储，返回 fileID。
+ */
+function uploadImage(tempFilePath) {
+  requireAdmin()
+  return new Promise(function (resolve, reject) {
+    if (!tempFilePath) {
+      reject(new Error('缺少图片文件'))
+      return
+    }
+    let fs = null
+    try {
+      fs = wx.getFileSystemManager()
+    } catch (err) {
+      fs = null
+    }
+    if (!fs || !fs.saveFile) {
+      // 环境不支持文件系统时，先用临时路径保证能预览（重启会失效）
+      resolve(tempFilePath)
+      return
+    }
+    fs.saveFile({
+      tempFilePath: tempFilePath,
+      success: function (res) {
+        resolve(res.savedFilePath)
+      },
+      fail: function () {
+        reject(new Error('图片保存失败，请重试'))
+      }
+    })
+  })
+}
+
+/** 替换图片时清理旧的本地文件，避免占用用户目录空间 */
+function removeLocalFile(path) {
+  if (!path || String(path).indexOf('wxfile://') !== 0) return
+  try {
+    wx.getFileSystemManager().unlink({ filePath: path, fail: function () {} })
+  } catch (err) {
+    // 清理失败不影响主流程
+  }
+}
+
+/** 新增或编辑菜品（id 存在则更新） */
+function saveDish(payload) {
+  requireAdmin()
+  const input = payload || {}
+  const name = String(input.name || '').trim()
+  if (!name) throw new Error('请填写菜品名称')
+  const kcal = Number(input.kcal)
+  if (!isFinite(kcal) || kcal <= 0) throw new Error('请填写有效的热量（kcal）')
+
+  const category = seed.CATEGORIES.indexOf(input.category) >= 0 ? input.category : '主食'
+  const allergens = (input.allergens || []).filter(function (a) {
+    return seed.ALLERGEN_OPTIONS.indexOf(a) >= 0
+  })
+
+  const data = {
+    name: name,
+    category: category,
+    portion: String(input.portion || '').trim() || '1份',
+    kcal: Math.round(kcal),
+    protein: Math.round(toNumber(input.protein) * 10) / 10,
+    fat: Math.round(toNumber(input.fat) * 10) / 10,
+    carb: Math.round(toNumber(input.carb) * 10) / 10,
+    sodium: Math.round(toNumber(input.sodium)),
+    allergens: allergens,
+    emoji: String(input.emoji || ''),
+    image: String(input.image || ''),
+    enabled: input.enabled !== false
+  }
+
+  const dishes = read(K.dishes, [])
+  let dish = null
+  if (input.id) {
+    const index = dishes.findIndex(function (d) {
+      return d.id === input.id
+    })
+    if (index < 0) throw new Error('菜品不存在')
+    const old = dishes[index]
+    if (old.image && old.image !== data.image) removeLocalFile(old.image)
+    dish = Object.assign({}, old, data)
+    dishes[index] = dish
+  } else {
+    dish = Object.assign(
+      {
+        id: uid('d'),
+        ratingAvg: 0,
+        ratingCount: 0,
+        createdAt: Date.now()
+      },
+      data
+    )
+    dishes.push(dish)
+  }
+  write(K.dishes, dishes)
+  return dish
+}
+
+/**
+ * 启用 / 停用菜品
+ *
+ * 不做物理删除：历史菜谱和订单快照里都引用了 dishId，删掉会让旧数据解析不出来。
+ * 停用只是让它不再出现在「发布菜谱」的可选列表里。
+ */
+function setDishEnabled(dishId, enabled) {
+  requireAdmin()
+  const dishes = read(K.dishes, [])
+  const dish = dishes.find(function (d) {
+    return d.id === dishId
+  })
+  if (!dish) throw new Error('菜品不存在')
+  dish.enabled = !!enabled
+  write(K.dishes, dishes)
+  return dish
 }
 
 function decorateDish(dish, profile) {
@@ -237,7 +469,9 @@ function decorateDish(dish, profile) {
   const conflict = (dish.allergens || []).filter(function (a) { return mine.indexOf(a) >= 0 })
   return Object.assign({}, dish, {
     conflict: conflict.length > 0,
-    conflictText: conflict.join('、')
+    conflictText: conflict.join('、'),
+    ratingAvg: Number(dish.ratingAvg) || 0,
+    ratingCount: Number(dish.ratingCount) || 0
   })
 }
 
@@ -419,6 +653,125 @@ function getPendingIntake() {
   return { orderCount: orders.length, kcal: total.kcal, total: total }
 }
 
+/* ---------------- 评价 ---------------- */
+
+/** 评价：只有本人已核销的订单可以评价，且一单只能评一次 */
+function createReview(payload) {
+  const session = requireSession()
+  const orderId = payload && payload.orderId
+  const orders = read(K.orders, [])
+  const order = orders.find(function (o) {
+    return o.id === orderId && o.openid === session.openid
+  })
+  if (!order) throw new Error('订单不存在')
+  if (order.status !== 'completed') throw new Error('取餐核销后才能评价')
+
+  const reviews = read(K.reviews, [])
+  const duplicated = reviews.some(function (r) {
+    return r.orderId === orderId
+  })
+  if (duplicated) throw new Error('该订单已评价')
+
+  const rating = Math.round(Number(payload.rating) || 0)
+  if (rating < 1 || rating > 5) throw new Error('请选择 1~5 星评分')
+
+  const tags = (payload.tags || [])
+    .filter(function (tag) {
+      return reviewUtil.ALL_TAGS.indexOf(tag) >= 0
+    })
+    .slice(0, reviewUtil.MAX_TAGS)
+  const content = String(payload.content || '')
+    .trim()
+    .slice(0, reviewUtil.MAX_CONTENT)
+
+  const review = {
+    id: uid('rev'),
+    orderId: orderId,
+    openid: session.openid,
+    userName: session.name || '职工',
+    date: order.date,
+    mealType: order.mealType,
+    mealLabel: order.mealLabel,
+    dishIds: order.items.map(function (item) {
+      return item.dishId
+    }),
+    rating: rating,
+    tags: tags,
+    content: content,
+    createdAt: Date.now()
+  }
+  reviews.unshift(review)
+  write(K.reviews, reviews)
+  rebuildDishRatings()
+  return review
+}
+
+function getOrderReview(orderId) {
+  const session = requireSession()
+  return (
+    read(K.reviews, []).find(function (r) {
+      return r.orderId === orderId && (r.openid === session.openid || session.role === 'admin')
+    }) || null
+  )
+}
+
+function getMyReviews() {
+  const session = requireSession()
+  return read(K.reviews, [])
+    .filter(function (r) {
+      return r.openid === session.openid
+    })
+    .sort(function (a, b) {
+      return b.createdAt - a.createdAt
+    })
+}
+
+/** 管理员：某日评价概览（平均分、标签分布、最近评价） */
+function getReviewSummary(date) {
+  requireAdmin()
+  const reviews = read(K.reviews, []).filter(function (r) {
+    return r.date === date
+  })
+  const total = reviews.reduce(function (sum, r) {
+    return sum + (Number(r.rating) || 0)
+  }, 0)
+  const tagMap = {}
+  reviews.forEach(function (r) {
+    ;(r.tags || []).forEach(function (tag) {
+      tagMap[tag] = (tagMap[tag] || 0) + 1
+    })
+  })
+  const tags = Object.keys(tagMap)
+    .map(function (name) {
+      return { name: name, count: tagMap[name], positive: reviewUtil.isPositive(name) }
+    })
+    .sort(function (a, b) {
+      return b.count - a.count
+    })
+  return {
+    date: date,
+    count: reviews.length,
+    avg: reviews.length ? reviewUtil.roundAvg(total / reviews.length) : 0,
+    tags: tags,
+    recent: reviews
+      .slice()
+      .sort(function (a, b) {
+        return b.createdAt - a.createdAt
+      })
+      .slice(0, 5)
+      .map(function (r) {
+        return {
+          id: r.id,
+          userName: reviewUtil.maskName(r.userName),
+          mealLabel: r.mealLabel,
+          rating: r.rating,
+          tags: r.tags,
+          content: r.content
+        }
+      })
+  }
+}
+
 /* ---------------- 管理员 ---------------- */
 
 function requireAdmin() {
@@ -481,7 +834,16 @@ function getMenuStats(date) {
       })
     })
     const dishCounts = Object.keys(countMap)
-      .map(function (id) { return { dishId: id, name: countMap[id].name, qty: countMap[id].qty } })
+      .map(function (id) {
+        const dish = dishById(id)
+        return {
+          dishId: id,
+          name: countMap[id].name,
+          qty: countMap[id].qty,
+          ratingAvg: dish ? Number(dish.ratingAvg) || 0 : 0,
+          ratingCount: dish ? Number(dish.ratingCount) || 0 : 0
+        }
+      })
       .sort(function (a, b) { return b.qty - a.qty })
 
     summary.reserved += active
@@ -518,6 +880,9 @@ module.exports = {
   getProfile,
   saveProfile,
   getDishes,
+  saveDish,
+  setDishEnabled,
+  uploadImage,
   getMenus,
   getMenu,
   createOrder,
@@ -526,6 +891,10 @@ module.exports = {
   cancelOrder,
   verifyOrder,
   lookupOrder,
+  createReview,
+  getOrderReview,
+  getMyReviews,
+  getReviewSummary,
   getIntakeRange,
   getPendingIntake,
   publishMenu,

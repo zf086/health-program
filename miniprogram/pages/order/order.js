@@ -1,6 +1,8 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
 const nutrition = require('../../utils/nutrition.js')
+const dishUtil = require('../../utils/dish.js')
+const subscribe = require('../../utils/subscribe.js')
 
 const MEAL_TYPES = [
   { type: 'breakfast', label: '早餐' },
@@ -68,7 +70,7 @@ Page({
           return m.mealType === self.data.currentMeal
         }) || null
         const dishes = menu
-          ? menu.dishes.map(function (d) {
+          ? dishUtil.decorateList(menu.dishes).map(function (d) {
               return Object.assign({}, d, { qty: 0 })
             })
           : []
@@ -164,6 +166,15 @@ Page({
     this.load()
   },
 
+  /** 菜品图片加载失败时退化为 emoji 色块 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const dishes = this.data.dishes.map(function (dish) {
+      return dish.id === id ? Object.assign({}, dish, { hasImage: false }) : dish
+    })
+    this.setData({ dishes: dishes })
+  },
+
   onGoLogin() {
     wx.navigateTo({ url: '/pages/login/login' })
   },
@@ -194,8 +205,16 @@ Page({
       })
 
     this.setData({ submitting: true })
-    services
-      .createOrder({ menuId: menu.id, items: items })
+    // 订阅授权必须在用户点击的同步链路里调用，所以放在下单请求之前；
+    // 未配置模板或用户拒绝都不影响下单。
+    subscribe
+      .request('orderReminder')
+      .catch(function () {
+        return null
+      })
+      .then(function () {
+        return services.createOrder({ menuId: menu.id, items: items })
+      })
       .then(function (order) {
         wx.showToast({ title: '订餐成功', icon: 'success' })
         setTimeout(function () {

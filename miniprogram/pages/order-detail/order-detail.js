@@ -1,7 +1,25 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
+const qrcode = require('../../utils/qrcode.js')
 
 const STATUS_TEXT = { reserved: '待取餐', completed: '已完成', cancelled: '已取消' }
+
+/** 把取餐码编码成二维码矩阵（扁平化成一维数组，便于 WXML 渲染） */
+function buildQrCells(pickupCode) {
+  try {
+    const qr = qrcode.create(pickupCode)
+    const cells = []
+    for (let y = 0; y < qr.size; y++) {
+      for (let x = 0; x < qr.size; x++) {
+        cells.push({ i: y * qr.size + x, v: qr.modules[y][x] ? 1 : 0 })
+      }
+    }
+    return cells
+  } catch (err) {
+    // 编码失败时不影响取餐码本身的展示
+    return []
+  }
+}
 
 Page({
   data: {
@@ -10,6 +28,10 @@ Page({
     statusText: '',
     createdText: '',
     verifiedText: '',
+    review: null,
+    reviewStars: [],
+    reviewTags: [],
+    qrCells: [],
     loading: true,
     error: ''
   },
@@ -37,6 +59,21 @@ Page({
           statusText: STATUS_TEXT[order.status] || order.status,
           createdText: dateUtil.formatDateTime(order.createdAt),
           verifiedText: dateUtil.formatDateTime(order.verifiedAt),
+          qrCells: order.status === 'reserved' ? buildQrCells(order.pickupCode) : []
+        })
+        return services.getOrderReview(self.data.orderId).catch(function () {
+          return null
+        })
+      })
+      .then(function (review) {
+        const stars = []
+        for (let i = 1; i <= 5; i++) {
+          stars.push({ value: i, active: !!review && i <= review.rating })
+        }
+        self.setData({
+          review: review,
+          reviewStars: stars,
+          reviewTags: (review && review.tags) || [],
           loading: false
         })
       })
@@ -47,6 +84,10 @@ Page({
 
   onRetry() {
     this.load()
+  },
+
+  onGoReview() {
+    wx.navigateTo({ url: '/pages/review/review?orderId=' + this.data.orderId })
   },
 
   onCancel() {

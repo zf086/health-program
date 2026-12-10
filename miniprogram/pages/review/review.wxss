@@ -1,0 +1,75 @@
+.stars {
+  display: flex;
+  align-items: center;
+  margin: 16rpx 0 8rpx;
+}
+
+.star {
+  font-size: 64rpx;
+  line-height: 1;
+  color: #E3E5E8;
+  margin-right: 16rpx;
+}
+
+.star.active {
+  color: #F5A623;
+}
+
+.tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+
+.chip {
+  padding: 12rpx 26rpx;
+  border-radius: 999rpx;
+  font-size: 26rpx;
+  background-color: #F4F6F7;
+  color: #5A6270;
+  margin: 0 16rpx 16rpx 0;
+  border: 1rpx solid #E6E8EB;
+}
+
+.chip.selected {
+  background-color: #EAF6F4;
+  border-color: #1E9C8A;
+  color: #1E9C8A;
+}
+
+.chip.selected.negative {
+  background-color: #FFF4E5;
+  border-color: #E9A23B;
+  color: #C97A16;
+}
+
+.textarea {
+  width: 100%;
+  min-height: 160rpx;
+  margin-top: 16rpx;
+  padding: 20rpx;
+  box-sizing: border-box;
+  background-color: #F7F8F9;
+  border-radius: 12rpx;
+  font-size: 28rpx;
+  line-height: 1.6;
+}
+
+.count {
+  text-align: right;
+  margin-top: 8rpx;
+}
+
+.content-box {
+  margin-top: 16rpx;
+  padding: 20rpx;
+  background-color: #F7F8F9;
+  border-radius: 12rpx;
+  font-size: 27rpx;
+  color: #1F2329;
+}
+
+.retry {
+  width: 240rpx;
+  margin: 32rpx auto 0;
+}

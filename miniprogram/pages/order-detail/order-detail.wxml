@@ -11,7 +11,14 @@
       <view class="muted">取餐码</view>
       <view class="pickup-code">{{order.pickupCode}}</view>
       <view class="muted">{{order.date}} {{order.mealLabel}} · {{statusText}}</view>
-      <view class="notice">请在取餐时向食堂管理员出示该取餐码，由管理员核销后计入营养统计。</view>
+
+      <view wx:if="{{qrCells.length}}" class="qr-wrap">
+        <view class="qr">
+          <view class="qr-cell {{item.v ? 'dark' : ''}}" wx:for="{{qrCells}}" wx:key="i"></view>
+        </view>
+      </view>
+
+      <view class="notice">取餐时向食堂管理员出示二维码（或 6 位数字），管理员核销后计入营养统计。</view>
     </view>
 
     <view class="section-title">菜品明细</view>
@@ -46,8 +53,30 @@
       </view>
     </view>
 
+    <block wx:if="{{order.status === 'completed'}}">
+      <view class="section-title">本餐评价</view>
+      <view class="card">
+        <block wx:if="{{review}}">
+          <view class="stars">
+            <text class="star {{item.active ? 'active' : ''}}" wx:for="{{reviewStars}}" wx:key="value">★</text>
+          </view>
+          <view class="tag-row" wx:if="{{reviewTags.length}}">
+            <text class="tag tag-gray" wx:for="{{reviewTags}}" wx:key="*this">{{item}}</text>
+          </view>
+          <view wx:if="{{review.content}}" class="review-content">{{review.content}}</view>
+        </block>
+        <view wx:else class="row">
+          <view class="muted">本餐还未评价，你的反馈会用于改进配餐</view>
+        </view>
+      </view>
+    </block>
+
     <view class="safe-bottom" wx:if="{{order.status === 'reserved'}}">
       <view class="btn btn-danger" bindtap="onCancel">取消订单</view>
+    </view>
+
+    <view class="safe-bottom" wx:if="{{order.status === 'completed' && !review}}">
+      <view class="btn" bindtap="onGoReview">评价本餐</view>
     </view>
   </view>
 </view>

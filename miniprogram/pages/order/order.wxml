@@ -53,12 +53,25 @@
     <view class="section-title">选择菜品</view>
 
     <view class="card dish-row" wx:for="{{dishes}}" wx:key="id">
+      <view class="dish-thumb" style="background-color: {{item.toneBg}};">
+        <image
+          wx:if="{{item.hasImage}}"
+          class="dish-thumb-img"
+          src="{{item.image}}"
+          mode="aspectFill"
+          lazy-load
+          data-id="{{item.id}}"
+          binderror="onImageError"
+        />
+        <text wx:else class="dish-emoji">{{item.emoji}}</text>
+      </view>
       <view class="dish-info">
         <view class="dish-name">
           {{item.name}}
           <text class="tag tag-gray">{{item.category}}</text>
         </view>
         <view class="muted">{{item.portion}} · {{item.kcal}} kcal · 钠 {{item.sodium}}mg</view>
+        <view wx:if="{{item.ratingCount}}" class="muted">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</view>
         <view wx:if="{{item.allergens.length}}" class="muted">
           过敏原：{{item.allergens}}
         </view>

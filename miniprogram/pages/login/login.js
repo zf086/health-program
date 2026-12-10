@@ -1,15 +1,17 @@
 const services = require('../../services/index.js')
 
 /**
- * 演示登录页
+ * 登录页
  *
- * 正式环境应使用 wx.login 获取 code，由云函数用 code 换取 openid 建立会话，
- * 角色（职工/管理员）也必须由服务端根据用户表判定，不能由前端选择。
- * 这里为了不依赖云环境，直接用"选择角色"模拟登录，便于演示与答辩。
+ * 两种模式行为不同：
+ * - 本地演示模式（USE_CLOUD = false）：直接选择身份，方便演示与答辩，不需要真实授权；
+ * - 云开发模式（USE_CLOUD = true）：一键登录，openid 由云函数上下文提供，
+ *   角色由服务端按管理员白名单判定，前端不能自选（否则等于把权限交给用户）。
  */
 Page({
   data: {
     name: '',
+    isCloud: services.isCloud,
     loading: false
   },
 
@@ -23,6 +25,10 @@ Page({
 
   onLoginAdmin() {
     this.login('admin')
+  },
+
+  onLoginCloud() {
+    this.login(null)
   },
 
   login(role) {

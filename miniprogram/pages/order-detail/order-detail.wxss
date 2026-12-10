@@ -11,6 +11,60 @@
   margin: 16rpx 0;
 }
 
+/* 取餐二维码：21×21 模块，每格 22rpx，外层留白充当静区 */
+.qr-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 24rpx 0 8rpx;
+}
+
+.qr {
+  display: flex;
+  flex-wrap: wrap;
+  width: 462rpx;
+  height: 462rpx;
+  background-color: #FFFFFF;
+}
+
+.qr-cell {
+  width: 22rpx;
+  height: 22rpx;
+  background-color: #FFFFFF;
+}
+
+.qr-cell.dark {
+  background-color: #1F2329;
+}
+
+.stars {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12rpx;
+}
+
+.star {
+  font-size: 40rpx;
+  line-height: 1;
+  color: #E3E5E8;
+  margin-right: 10rpx;
+}
+
+.star.active {
+  color: #F5A623;
+}
+
+.tag-row {
+  margin-bottom: 8rpx;
+}
+
+.review-content {
+  margin-top: 12rpx;
+  padding: 20rpx;
+  background-color: #F7F8F9;
+  border-radius: 12rpx;
+  font-size: 27rpx;
+}
+
 .retry {
   width: 240rpx;
   margin: 32rpx auto 0;

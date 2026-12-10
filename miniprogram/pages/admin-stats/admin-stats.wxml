@@ -39,6 +39,31 @@
       <view class="notice">已取消 {{summary.cancelled}} 单。待取餐数量可作为次日备餐与浪费评估的参考。</view>
     </view>
 
+    <view wx:if="{{review && review.count}}" class="card">
+      <view class="row">
+        <view class="card-title">职工评价</view>
+        <view class="review-avg">★ {{review.avg}}<text class="muted"> · {{review.count}} 条</text></view>
+      </view>
+
+      <view class="tag-list" wx:if="{{review.tags.length}}">
+        <text
+          class="tag {{item.positive ? '' : 'tag-warn'}}"
+          wx:for="{{review.tags}}"
+          wx:key="name"
+        >{{item.name}} {{item.count}}</text>
+      </view>
+
+      <view class="review-item" wx:for="{{review.recent}}" wx:key="id">
+        <view class="row">
+          <view class="muted">{{item.userName}} · {{item.mealLabel}}</view>
+          <view class="review-score">{{item.rating}} 星</view>
+        </view>
+        <view wx:if="{{item.tags.length}}" class="muted">{{item.tags}}</view>
+        <view wx:if="{{item.content}}" class="review-text">{{item.content}}</view>
+      </view>
+      <view class="notice">负向标签（偏咸 / 偏油等）可直接用于下一轮配餐调整。</view>
+    </view>
+
     <view wx:if="{{!menus.length}}" class="empty">该日期未发布菜谱</view>
 
     <block wx:else>
@@ -53,7 +78,10 @@
         <block wx:else>
           <view class="dish-count" wx:for="{{item.dishCounts}}" wx:for-item="dish" wx:key="dishId">
             <view class="dish-count-name">{{dish.name}}</view>
-            <view class="dish-count-qty">{{dish.qty}} 份</view>
+            <view class="dish-count-meta">
+              <text wx:if="{{dish.ratingCount}}" class="muted">★ {{dish.ratingAvg}}</text>
+              <text class="dish-count-qty">{{dish.qty}} 份</text>
+            </view>
           </view>
         </block>
       </view>

@@ -9,3 +9,6 @@ miniprogram_npm/
 # 其 AppID 与根目录不一致，不应提交。
 miniprogram/project.config.json
 
+
+# 本地临时文件（预览图渲染、二维码矩阵等中间产物）
+.tmp/

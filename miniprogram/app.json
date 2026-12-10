@@ -8,7 +8,10 @@
     "pages/orders/orders",
     "pages/order-detail/order-detail",
     "pages/profile/profile",
+    "pages/review/review",
     "pages/admin-publish/admin-publish",
+    "pages/admin-dishes/admin-dishes",
+    "pages/admin-dish-edit/admin-dish-edit",
     "pages/admin-verify/admin-verify",
     "pages/admin-stats/admin-stats"
   ],
@@ -25,10 +28,30 @@
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [
-      { "pagePath": "pages/index/index", "text": "今日菜谱" },
-      { "pagePath": "pages/order/order", "text": "订餐" },
-      { "pagePath": "pages/stats/stats", "text": "营养统计" },
-      { "pagePath": "pages/mine/mine", "text": "我的" }
+      {
+        "pagePath": "pages/index/index",
+        "text": "今日菜谱",
+        "iconPath": "images/tabbar/home.png",
+        "selectedIconPath": "images/tabbar/home-active.png"
+      },
+      {
+        "pagePath": "pages/order/order",
+        "text": "订餐",
+        "iconPath": "images/tabbar/order.png",
+        "selectedIconPath": "images/tabbar/order-active.png"
+      },
+      {
+        "pagePath": "pages/stats/stats",
+        "text": "营养统计",
+        "iconPath": "images/tabbar/stats.png",
+        "selectedIconPath": "images/tabbar/stats-active.png"
+      },
+      {
+        "pagePath": "pages/mine/mine",
+        "text": "我的",
+        "iconPath": "images/tabbar/mine.png",
+        "selectedIconPath": "images/tabbar/mine-active.png"
+      }
     ]
   },
   "style": "v2",

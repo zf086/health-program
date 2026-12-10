@@ -1,5 +1,6 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
+const dishUtil = require('../../utils/dish.js')
 
 const MEAL_TYPES = [
   { type: 'breakfast', label: '早餐' },
@@ -63,7 +64,7 @@ Page({
             })
             self.setData({
               menu: menu,
-              dishes: menu ? menu.dishes : [],
+              dishes: menu ? dishUtil.decorateList(menu.dishes) : [],
               reserved: reserved,
               loading: false
             })
@@ -84,6 +85,15 @@ Page({
 
   onRetry() {
     this.load()
+  },
+
+  /** 菜品图片加载失败时退化为 emoji 色块，避免出现破图 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const dishes = this.data.dishes.map(function (dish) {
+      return dish.id === id ? Object.assign({}, dish, { hasImage: false }) : dish
+    })
+    this.setData({ dishes: dishes })
   },
 
   onGoOrder() {

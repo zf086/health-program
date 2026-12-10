@@ -1,0 +1,86 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <view wx:else>
+    <view class="card">
+      <view class="row">
+        <view class="card-title">{{order.mealLabel}} · {{order.date}}</view>
+        <view class="tag tag-gray">{{order.total.kcal}} kcal</view>
+      </view>
+      <view class="muted">{{dishText}}</view>
+    </view>
+
+    <block wx:if="{{existing}}">
+      <view class="card">
+        <view class="card-title">你的评价</view>
+        <view class="stars">
+          <text class="star {{item.active ? 'active' : ''}}" wx:for="{{stars}}" wx:key="value">★</text>
+        </view>
+        <view class="muted">{{ratingText}} · {{existingText}}</view>
+        <view class="tag-row" wx:if="{{existing.tags.length}}">
+          <text
+            class="chip selected"
+            wx:for="{{existing.tags}}"
+            wx:key="*this"
+          >{{item}}</text>
+        </view>
+        <view wx:if="{{existing.content}}" class="content-box">{{existing.content}}</view>
+      </view>
+      <view class="notice">该订单已评价，如需修改请联系食堂管理员。</view>
+    </block>
+
+    <block wx:else>
+      <view class="card">
+        <view class="card-title">本餐整体满意度</view>
+        <view class="stars">
+          <text
+            class="star {{item.active ? 'active' : ''}}"
+            wx:for="{{stars}}"
+            wx:key="value"
+            data-value="{{item.value}}"
+            bindtap="onPickStar"
+          >★</text>
+        </view>
+        <view class="muted">{{ratingText || '点击星星评分'}}</view>
+      </view>
+
+      <view class="card">
+        <view class="card-title">哪里满意 / 哪里可以改进</view>
+        <view class="muted">最多选 3 个，帮助食堂调整配餐</view>
+        <view class="tag-row">
+          <text
+            class="chip {{item.selected ? 'selected' : ''}} {{item.positive ? 'positive' : 'negative'}}"
+            wx:for="{{tags}}"
+            wx:key="name"
+            data-name="{{item.name}}"
+            bindtap="onToggleTag"
+          >{{item.name}}</text>
+        </view>
+      </view>
+
+      <view class="card">
+        <view class="card-title">补充说明（选填）</view>
+        <textarea
+          class="textarea"
+          placeholder="例如：今天的青菜有点咸，米饭可以再软一点"
+          maxlength="{{maxContent}}"
+          value="{{content}}"
+          bindinput="onInput"
+          auto-height
+        />
+        <view class="muted count">{{content.length}}/{{maxContent}}</view>
+      </view>
+
+      <view class="safe-bottom">
+        <view class="btn {{!rating || submitting ? 'disabled' : ''}}" bindtap="onSubmit">
+          {{submitting ? '提交中...' : '提交评价'}}
+        </view>
+      </view>
+    </block>
+  </view>
+</view>

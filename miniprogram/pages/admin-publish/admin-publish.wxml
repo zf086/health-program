@@ -42,6 +42,11 @@
 
     <view class="section-title">选择菜品（已选 {{selectedCount}} 道）</view>
 
+    <view class="dish-hint">
+      <text class="muted">只显示已启用的菜品</text>
+      <text class="link" bindtap="onGoDishes">去菜品库维护图片 / 营养 &gt;</text>
+    </view>
+
     <view class="card">
       <view
         class="dish-item {{item.selected ? 'active' : ''}}"
@@ -50,6 +55,16 @@
         data-id="{{item.id}}"
         bindtap="onToggleDish"
       >
+        <view class="dish-thumb" style="background-color: {{item.toneBg}};">
+          <image
+            wx:if="{{item.hasImage}}"
+            class="dish-thumb-img"
+            src="{{item.image}}"
+            mode="aspectFill"
+            lazy-load
+          />
+          <text wx:else class="dish-emoji">{{item.emoji}}</text>
+        </view>
         <view class="dish-main">
           <view class="dish-name">{{item.name}}</view>
           <view class="muted">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
