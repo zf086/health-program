@@ -6,6 +6,20 @@
 
 ![项目预览](docs/preview.svg)
 
+## 目录
+
+- [主要功能](#主要功能)
+- [快速开始](#快速开始)
+- [技术栈](#技术栈)
+- [目录结构](#目录结构)
+- [数据模型](#数据模型)
+- [运行模式与部署](#运行模式与部署)
+- [自检与测试](#自检与测试)
+- [常见问题](#常见问题)
+- [版本](#版本)
+- [已知限制与合规](#已知限制与合规)
+- [项目信息](#项目信息)
+
 ## 主要功能
 
 | 角色 | 功能 |
@@ -33,6 +47,8 @@
 
 预置数据：22 道菜品、10 天三餐菜谱、2 个演示账号（职工「张晓」，过敏原含花生；管理员「李管理」）、15 条历史已核销订单、15 条历史评价（留了 3 单未评价，用于演示评价流程）。
 
+演示时如果数据被改乱，用开发者工具「清缓存 → 清除数据缓存」后重新编译即可重新播种（内部按 `mvp_seeded_v2` 标记判断，版本升级会自动重建）。切换身份用「我的 → 切换角色」。
+
 ## 技术栈
 
 - **前端**：原生微信小程序（WXML / WXSS / JS），无第三方依赖、无 npm 构建
@@ -41,6 +57,11 @@
 - **营养模型**：Mifflin-St Jeor 公式计算基础代谢率，乘活动系数得每日能量消耗；供能比 15% / 25% / 60%；钠上限 2000 mg
 - **二维码**：`miniprogram/utils/qrcode.js` 自研编码器（QR 版本 1 / 纠错 M，21×21），不引入第三方库
 - **菜品图片**：管理员在小程序内上传，`utils/image.js` 压缩到 200 KB 内；本地演示模式用 `wx.getFileSystemManager().saveFile` 转存到本地用户目录，云开发模式上传云存储并保存 fileID
+
+两个刻意的架构决策：
+
+- **数据层双适配器**：页面只依赖 `services/index.js`，底层是 `mock` 还是 `cloud` 由 `config.js` 一个开关决定。好处是答辩现场不依赖网络与云环境，正式上线又不用改任何页面代码。
+- **不引入第三方库**：无 npm、无构建链路，`utils/` 里的二维码、营养计算、图片压缩都是自研或系统 API 封装，主包体积与可讲解性都更可控。
 
 ## 目录结构
 
@@ -55,6 +76,45 @@ cloudfunctions/api/   云函数（单入口 action 路由，权限校验在服�
 scripts/        tabBar 图标生成、二维码自检、端到端回归测试、预览图生成
 docs/           界面预览图、阶段说明
 ```
+
+## 数据模型
+
+云开发模式下是 6 个集合；本地演示模式用等价的 `wx.setStorage` 键（`mvp_users`、`mvp_dishes`…），字段完全一致，所以两种模式可以无缝切换。
+
+| 集合 | 关键字段 | 说明 |
+|---|---|---|
+| `users` | `openid`（云开发下为自动写入的 `_openid`）、`role`（`staff`/`admin`）、`name`、`dept`、`gender`、`age`、`height`、`weight`、`activity`、`allergens[]` | 用户与个人档案；`role` 只由服务端判定，前端不可自选 |
+| `dishes` | `id`、`name`、`category`、`portion`、`kcal`、`protein`、`fat`、`carb`、`sodium`、`allergens[]`、`emoji`、`image`、`enabled`、`ratingAvg`、`ratingCount` | 菜品库，营养按「每份」计；`image` 为云存储 fileID 或本地路径 |
+| `menus` | `id`（`menu_2026-12-10_lunch`）、`date`、`mealType`、`mealLabel`、`dishIds[]`、`deadline`、`maxCount` | 每日餐次菜谱，一天三餐各一条 |
+| `orders` | `menuId`、`date`、`mealType`、`items[]`、`total`、`status`（`reserved`/`completed`/`cancelled`）、`pickupCode`、`createdAt`、`verifiedAt` | `items[]` 与 `total` 是**营养快照**，见下方设计说明 |
+| `reviews` | `orderId`、`userName`、`date`、`mealType`、`dishIds[]`、`rating`（1~5）、`tags[]`、`content`、`createdAt` | 一单一评；冗余存 `dishIds` 便于按菜品聚合 |
+| `sessions` | `active`、`loginAt` | 云端登录态，`_openid` 由云开发自动写入 |
+
+关系：`users 1—n orders`；`menus 1—n orders`；`menus n—n dishes`（经 `dishIds`）；`orders 1—1 reviews`。
+
+建议索引（云开发控制台建）：`menus.date`、`orders.menuId`、`orders._openid`、`orders.pickupCode`、`reviews.orderId`、`reviews.date`、`dishes.id`。
+
+三个值得写进论文的设计取舍：
+
+- **订单存营养快照**，而不是只存 `dishId` 去关联查询：菜品营养值事后被修正，历史订单的统计口径不会漂移，已核销的营养数据始终是「当时吃的那一份」。
+- **菜品停用而非删除**：`menus.dishIds` 与订单快照都引用 `dishId`，物理删除会让历史菜谱与统计解析不出来。
+- **评分聚合到 `dishes`**（`ratingAvg`/`ratingCount`）：菜谱页、订餐页直接读菜品文档，不必为每道菜再查一次评价表；评价写入时增量更新（`avg' = (avg×count + rating) / (count+1)`）。
+
+## 运行模式与部署
+
+| 模式 | 开关 | 数据存哪 | 适用场景 |
+|---|---|---|---|
+| 本地演示（默认） | `config.USE_CLOUD = false` | `wx.setStorage` 本地缓存 | 开发调试、答辩演示，零依赖、零配置 |
+| 云开发 | `USE_CLOUD = true` + 填 `CLOUD_ENV` | 云数据库 / 云存储 | 正式运行、多人共享数据 |
+
+切换到云开发的步骤（完整说明与提审清单见 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md)）：
+
+1. 开发者工具开通云开发，环境 ID 填入 `miniprogram/config.js` 的 `CLOUD_ENV`，`USE_CLOUD` 改为 `true`
+2. 右键 `cloudfunctions/api` → 上传并部署（云端安装依赖），首次运行自动初始化菜品与菜谱
+3. 6 个集合权限全部设为**仅云函数可读写**，前端不直连数据库
+4. 云函数环境变量 `ADMIN_OPENIDS` 填管理员 openid（逗号分隔），或建 `admins` 集合写入 `{ openid }`
+5. 云存储建 `dish-images/` 目录，权限设为「所有用户可读、仅创建者可写」
+6. 订阅消息模板 ID 同时填入 `config.SUBSCRIBE_TEMPLATE_ID` 与云函数环境变量 `SUBSCRIBE_TEMPLATE_ID`
 
 ## 自检与测试
 
@@ -73,12 +133,25 @@ node scripts/gen-qr-matrix.js 482913 > .tmp/qr.json      # 预览图用的二维
 python scripts/gen-preview.py                            # 重新生成 docs/preview.svg
 ```
 
+## 常见问题
+
+| 现象 | 常见原因 | 处理 |
+|---|---|---|
+| 开发者工具正常，真机请求全部失败 | 未配置 request 合法域名（须 ICP 备案 + HTTPS） | 用云开发模式可绕开域名问题；自建后端必须配域名 |
+| 上传的菜品图重启后变回 emoji | 存的是 `tempFilePath`，临时文件已失效 | 统一走 `services.uploadImage`（内部 `saveFile` / `cloud.uploadFile`） |
+| 点「扫码核销」无反应或提示权限错误 | 隐私保护指引未声明摄像头，或用户此前拒绝过授权 | 公众平台声明摄像头用途；引导用户到「我 - 设置 - 隐私」重新授权 |
+| 云开发模式下一进入就提示未登录 / 云函数报错 | 云函数未部署、`CLOUD_ENV` 填错、或没上传 `api` | 重新部署 `cloudfunctions/api`，核对环境 ID 与集合权限 |
+| 演示数据错乱（订单、评价对不上） | 本地缓存是旧版本的数据结构 | 「清缓存 → 清除数据缓存」后重新编译，会按 `mvp_seeded_v2` 重新播种 |
+| iPhone 底部按钮被小黑条挡住 | 没做安全区适配 | `padding-bottom: calc(40rpx + env(safe-area-inset-bottom))` |
+| 列表滚动卡顿 | `setData` 传了整页大对象 | 只 set 变化的字段；长列表分页或虚拟列表 |
+| 上传时提示包体积超限 | 图片塞进了主包 | 图片一律走云存储，主包只放代码与 tabBar 图标 |
+
 ## 版本
 
-- **v1.1.0** — 阶段 1「补齐体验」：菜品库管理与图片上传、菜品缩略图与评分、tabBar 图标、扫码核销 + 取餐二维码、订餐提醒订阅消息、菜品评价与反馈、骨架屏；登录改为云模式下由服务端判定角色。
+- **v1.1.0** — 阶段 1「补齐体验」：菜品库管理与图片上传、菜品缩略图与评分、tabBar 图标、扫码核销 + 取餐二维码、订餐提醒订阅消息、菜品评价与反馈、骨架屏；登录改为云模式下由服务端判定角色。详见 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md)。
 - **v1.0.0** — 首个版本，完成 MVP 阶段全部核心功能。
 
-## 已知限制
+## 已知限制与合规
 
 - 菜品图片由管理员自行上传（`菜品库 → 编辑 → 上传实拍图`）。没有配图的菜品会用「分类配色 + emoji」兜底，不会出现破图；「菜品库」页可按「未配图」筛选，一次性补齐。
 - 本地演示模式的图片存在手机本地用户目录（`wxfile://usr/...`），换设备或清除小程序数据会丢失；正式环境请切到云开发模式，图片走云存储。
@@ -89,3 +162,16 @@ python scripts/gen-preview.py                            # 重新生成 docs/pre
 - `cloudfunctions/api` 已实现但尚未在真实云开发环境部署验证（含管理员白名单、订阅消息下发、云存储上传）。
 - 未接入支付：个人主体无法开通微信支付，改为不涉及金额的订餐流程。
 - 评价文字为用户生成内容，正式运营需配套审核（人工或内容安全接口），当前只做了长度与标签白名单约束。
+
+提审前请逐条对照 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md) 第五节的提审清单（隐私指引、类目资质、UGC 审核、iOS 虚拟支付、测试账号）。
+
+## 项目信息
+
+| 项 | 内容 |
+|---|---|
+| 题目 | 《企业职工膳食管理服务小程序设计》 |
+| 作者 | 待补充 |
+| 指导教师 | 待补充 |
+| 学校 / 院系 | 待补充 |
+| 完成时间 | 2026-12 |
+| 许可 | 仅用于毕业设计答辩与学习交流，未授权商用 |
