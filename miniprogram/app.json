@@ -1,0 +1,36 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/order/order",
+    "pages/stats/stats",
+    "pages/mine/mine",
+    "pages/login/login",
+    "pages/orders/orders",
+    "pages/order-detail/order-detail",
+    "pages/profile/profile",
+    "pages/admin-publish/admin-publish",
+    "pages/admin-verify/admin-verify",
+    "pages/admin-stats/admin-stats"
+  ],
+  "window": {
+    "backgroundTextStyle": "light",
+    "navigationBarBackgroundColor": "#1E9C8A",
+    "navigationBarTitleText": "职工膳食管理",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#F4F6F7"
+  },
+  "tabBar": {
+    "color": "#8A8F98",
+    "selectedColor": "#1E9C8A",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "今日菜谱" },
+      { "pagePath": "pages/order/order", "text": "订餐" },
+      { "pagePath": "pages/stats/stats", "text": "营养统计" },
+      { "pagePath": "pages/mine/mine", "text": "我的" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

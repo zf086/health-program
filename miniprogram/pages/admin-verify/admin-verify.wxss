@@ -1,0 +1,11 @@
+.code-input {
+  width: 100%;
+  font-size: 40rpx;
+  letter-spacing: 8rpx;
+  text-align: center;
+  padding: 16rpx 0;
+}
+
+.tip {
+  margin-top: 20rpx;
+}

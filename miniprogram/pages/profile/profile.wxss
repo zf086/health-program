@@ -1,0 +1,41 @@
+.options {
+  display: flex;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  margin-top: 16rpx;
+}
+
+.chip {
+  padding: 10rpx 28rpx;
+  border-radius: 32rpx;
+  background-color: #F0F1F3;
+  color: #5A6270;
+  font-size: 26rpx;
+  margin-right: 16rpx;
+  margin-bottom: 16rpx;
+}
+
+.chip.active {
+  background-color: #EAF6F4;
+  color: #1E9C8A;
+  border: 1rpx solid #1E9C8A;
+}
+
+.activity-item {
+  padding: 20rpx;
+  border-radius: 12rpx;
+  border: 1rpx solid #EEF0F2;
+  margin-top: 16rpx;
+}
+
+.activity-item.active {
+  border-color: #1E9C8A;
+  background-color: #EAF6F4;
+}
+
+.activity-label {
+  font-size: 28rpx;
+}

@@ -1,0 +1,78 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <view wx:elif="{{!loggedIn}}" class="empty">
+    <view>登录后可查看营养摄入统计</view>
+    <view class="btn retry" bindtap="onGoLogin">去登录</view>
+  </view>
+
+  <view wx:else>
+    <view class="card">
+      <view class="row">
+        <view class="card-title">今日摄入</view>
+        <view class="muted">{{today.date}}</view>
+      </view>
+      <view class="muted">推荐量依据：{{profileText}}</view>
+      <view class="muted link" bindtap="onGoProfile">去完善个人档案</view>
+
+      <view wx:if="{{!today.orderCount}}" class="notice">今日暂无已核销记录，管理员核销订单后自动计入统计。</view>
+      <view wx:if="{{pending.orderCount}}" class="notice notice-ok">
+        今日另有 {{pending.orderCount}} 单已预订未核销，约 {{pending.kcal}} kcal，核销后计入。
+      </view>
+
+      <view class="nutrient" wx:for="{{compare}}" wx:key="key">
+        <view class="row">
+          <view class="nutrient-label">{{item.label}}</view>
+          <view class="nutrient-value">
+            {{item.valueText}} / {{item.targetText}} {{item.unit}}
+            <text class="tag {{item.status === 'high' ? 'tag-danger' : (item.status === 'low' ? 'tag-warn' : '')}}">{{item.statusLabel}}</text>
+          </view>
+        </view>
+        <view class="progress">
+          <view class="{{item.barClass}}" style="width: {{item.barPercent}}%;"></view>
+        </view>
+      </view>
+    </view>
+
+    <view class="section-title">近 7 天能量摄入</view>
+    <view class="card">
+      <view class="chart">
+        <view class="bar-wrap" wx:for="{{days}}" wx:key="date">
+          <view class="bar-value">{{item.kcal}}</view>
+          <view class="bar {{item.isToday ? 'today' : ''}}" style="height: {{item.barHeight}}rpx;"></view>
+          <view class="bar-label {{item.isToday ? 'today' : ''}}">{{item.label}}</view>
+        </view>
+      </view>
+      <view class="muted tip">每日推荐 {{targets.kcal}} kcal；柱高按近 7 天最大值与推荐值中的较大者归一化。</view>
+    </view>
+
+    <view class="section-title">今日三大营养素供能比</view>
+    <view class="card">
+      <view class="ratio-bar">
+        <view class="ratio-seg seg-protein" style="width: {{ratio.protein}}%;"></view>
+        <view class="ratio-seg seg-fat" style="width: {{ratio.fat}}%;"></view>
+        <view class="ratio-seg seg-carb" style="width: {{ratio.carb}}%;"></view>
+      </view>
+      <view class="legend">
+        <view class="legend-item">
+          <view class="dot seg-protein"></view>
+          <text class="muted">蛋白质 {{ratio.protein}}%（推荐 15%）</text>
+        </view>
+        <view class="legend-item">
+          <view class="dot seg-fat"></view>
+          <text class="muted">脂肪 {{ratio.fat}}%（推荐 25%）</text>
+        </view>
+        <view class="legend-item">
+          <view class="dot seg-carb"></view>
+          <text class="muted">碳水 {{ratio.carb}}%（推荐 60%）</text>
+        </view>
+      </view>
+      <view class="notice">统计口径：仅计入已核销订单，仅作参考值对比，不构成任何医疗建议。</view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,112 @@
+.nutrient {
+  margin-top: 24rpx;
+}
+
+.nutrient-label {
+  font-size: 26rpx;
+  color: #5A6270;
+}
+
+.nutrient-value {
+  font-size: 24rpx;
+  color: #1F2329;
+}
+
+.chart {
+  display: flex;
+  align-items: flex-end;
+  height: 320rpx;
+  padding-top: 20rpx;
+}
+
+.bar-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.bar {
+  width: 44rpx;
+  background-color: #9FD8CE;
+  border-radius: 8rpx 8rpx 0 0;
+}
+
+.bar.today {
+  background-color: #1E9C8A;
+}
+
+.bar-value {
+  font-size: 20rpx;
+  color: #8A8F98;
+  margin-bottom: 8rpx;
+}
+
+.bar-label {
+  font-size: 22rpx;
+  color: #8A8F98;
+  margin-top: 10rpx;
+}
+
+.bar-label.today {
+  color: #1E9C8A;
+  font-weight: 500;
+}
+
+.tip {
+  margin-top: 16rpx;
+}
+
+.ratio-bar {
+  display: flex;
+  height: 28rpx;
+  border-radius: 14rpx;
+  overflow: hidden;
+  background-color: #EEF0F2;
+}
+
+.ratio-seg {
+  height: 100%;
+}
+
+.seg-protein {
+  background-color: #1E9C8A;
+}
+
+.seg-fat {
+  background-color: #F5A623;
+}
+
+.seg-carb {
+  background-color: #5B8DEF;
+}
+
+.legend {
+  margin-top: 20rpx;
+}
+
+.legend-item {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.dot {
+  width: 16rpx;
+  height: 16rpx;
+  border-radius: 50%;
+  margin-right: 12rpx;
+}
+
+.link {
+  color: #1E9C8A;
+  text-decoration: underline;
+  margin-top: 8rpx;
+}
+
+.retry {
+  width: 240rpx;
+  margin: 32rpx auto 0;
+}

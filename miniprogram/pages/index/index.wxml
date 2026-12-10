@@ -1,0 +1,74 @@
+<view class="container">
+  <scroll-view class="date-bar" scroll-x>
+    <view
+      class="date-chip {{item.date === currentDate ? 'active' : ''}}"
+      wx:for="{{dates}}"
+      wx:key="date"
+      data-date="{{item.date}}"
+      bindtap="onPickDate"
+    >
+      <view class="date-label">{{item.label}}</view>
+      <view class="date-week">{{item.weekday}}</view>
+    </view>
+  </scroll-view>
+
+  <view class="meal-tabs">
+    <view
+      class="meal-tab {{item.type === currentMeal ? 'active' : ''}}"
+      wx:for="{{mealTypes}}"
+      wx:key="type"
+      data-type="{{item.type}}"
+      bindtap="onPickMeal"
+    >{{item.label}}</view>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <view wx:elif="{{!menu}}" class="empty">该餐次暂未发布菜谱</view>
+
+  <view wx:else>
+    <view class="card">
+      <view class="row">
+        <view class="card-title">{{menu.mealLabel}} · {{menu.date}}</view>
+        <view class="tag {{menu.closed ? 'tag-gray' : (menu.soldOut ? 'tag-danger' : '')}}">
+          {{menu.closed ? '已截止' : (menu.soldOut ? '已订满' : '可预订')}}
+        </view>
+      </view>
+      <view class="muted">订餐截止 {{menu.deadline}} · 已订 {{menu.reservedCount}}/{{menu.maxCount}} 份</view>
+      <view wx:if="{{reserved}}" class="notice notice-ok">你已预订该餐次，可在「我的订单」查看取餐码</view>
+      <view wx:elif="{{menu.closed}}" class="notice">该餐次已过截止时间，可切换到其他日期预订</view>
+    </view>
+
+    <view class="section-title">菜品与营养（每份）</view>
+
+    <view class="card dish-card" wx:for="{{dishes}}" wx:key="id">
+      <view class="row">
+        <view class="dish-name">{{item.name}}</view>
+        <view class="dish-kcal">{{item.kcal}} kcal</view>
+      </view>
+      <view class="muted">{{item.category}} · {{item.portion}}</view>
+      <view class="macro-row">
+        <text class="macro">蛋白质 {{item.protein}}g</text>
+        <text class="macro">脂肪 {{item.fat}}g</text>
+        <text class="macro">碳水 {{item.carb}}g</text>
+        <text class="macro">钠 {{item.sodium}}mg</text>
+      </view>
+      <view wx:if="{{item.allergens.length}}">
+        <text class="tag tag-warn" wx:for="{{item.allergens}}" wx:for-item="al" wx:key="*this">含{{al}}</text>
+      </view>
+      <view wx:if="{{item.conflict}}" class="notice notice-danger">含你的过敏原：{{item.conflictText}}</view>
+    </view>
+
+    <view class="safe-bottom">
+      <view
+        class="btn {{reserved || menu.closed || menu.soldOut ? 'disabled' : ''}}"
+        bindtap="onGoOrder"
+      >{{reserved ? '已预订' : (menu.closed ? '已截止' : (menu.soldOut ? '已订满' : '去订餐'))}}</view>
+    </view>
+  </view>
+</view>

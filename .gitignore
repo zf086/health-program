@@ -1,0 +1,11 @@
+node_modules/
+project.private.config.json
+.DS_Store
+*.log
+miniprogram_npm/
+
+# 项目应从仓库根目录导入（根目录 project.config.json 已配置 miniprogramRoot）。
+# 若误从 miniprogram 子目录导入，开发者工具会在该目录生成自己的 project.config.json，
+# 其 AppID 与根目录不一致，不应提交。
+miniprogram/project.config.json
+

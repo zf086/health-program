@@ -1,0 +1,47 @@
+.meal-tabs {
+  display: flex;
+}
+
+.meal-tab {
+  padding: 10rpx 28rpx;
+  border-radius: 32rpx;
+  background-color: #F0F1F3;
+  color: #5A6270;
+  font-size: 26rpx;
+  margin-left: 16rpx;
+}
+
+.meal-tab.active {
+  background-color: #EAF6F4;
+  color: #1E9C8A;
+  border: 1rpx solid #1E9C8A;
+}
+
+.dish-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 20rpx 0;
+  border-bottom: 1rpx solid #EEF0F2;
+}
+
+.dish-item:last-child {
+  border-bottom: none;
+}
+
+.dish-name {
+  font-size: 28rpx;
+}
+
+.check {
+  font-size: 22rpx;
+  padding: 6rpx 18rpx;
+  border-radius: 24rpx;
+  background-color: #F0F1F3;
+  color: #8A8F98;
+}
+
+.check.checked {
+  background-color: #1E9C8A;
+  color: #FFFFFF;
+}

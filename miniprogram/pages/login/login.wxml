@@ -1,0 +1,21 @@
+<view class="container">
+  <view class="card">
+    <view class="card-title">选择登录身份</view>
+    <view class="muted">当前为演示模式，无需真实授权。正式环境使用 wx.login + 云函数换取 openid，角色由服务端判定。</view>
+
+    <view class="form-item">
+      <view class="form-label">姓名（选填）</view>
+      <input class="form-value" placeholder="用于展示，留空则使用演示账号" value="{{name}}" bindinput="onInput" />
+    </view>
+
+    <view class="btn login-btn" bindtap="onLoginStaff">以职工身份登录</view>
+    <view class="btn btn-plain login-btn" bindtap="onLoginAdmin">以食堂管理员身份登录</view>
+    <view wx:if="{{loading}}" class="muted center">登录中...</view>
+  </view>
+
+  <view class="card">
+    <view class="card-title">两种身份能做什么</view>
+    <view class="muted">职工：浏览菜谱、订餐、查看取餐码、营养摄入统计、个人档案与过敏原。</view>
+    <view class="muted">食堂管理员：发布菜谱、核销取餐码、查看备餐与核销统计。</view>
+  </view>
+</view>

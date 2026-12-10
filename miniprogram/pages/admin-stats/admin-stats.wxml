@@ -1,0 +1,62 @@
+<view class="container">
+  <view class="card">
+    <picker mode="date" value="{{date}}" bindchange="onDateChange">
+      <view class="form-item">
+        <view class="form-label">统计日期</view>
+        <view class="form-value">{{date}}</view>
+      </view>
+    </picker>
+  </view>
+
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">当日汇总</view>
+      <view class="summary">
+        <view class="summary-item">
+          <view class="summary-num">{{summary.reserved}}</view>
+          <view class="muted">预订份数</view>
+        </view>
+        <view class="summary-item">
+          <view class="summary-num">{{summary.completed}}</view>
+          <view class="muted">已核销</view>
+        </view>
+        <view class="summary-item">
+          <view class="summary-num">{{summary.pending}}</view>
+          <view class="muted">待取餐</view>
+        </view>
+        <view class="summary-item">
+          <view class="summary-num">{{summary.verifyRate}}%</view>
+          <view class="muted">核销率</view>
+        </view>
+      </view>
+      <view class="notice">已取消 {{summary.cancelled}} 单。待取餐数量可作为次日备餐与浪费评估的参考。</view>
+    </view>
+
+    <view wx:if="{{!menus.length}}" class="empty">该日期未发布菜谱</view>
+
+    <block wx:else>
+      <view class="card" wx:for="{{menus}}" wx:key="id">
+        <view class="row">
+          <view class="card-title">{{item.mealLabel}}</view>
+          <view class="muted">截止 {{item.deadline}}</view>
+        </view>
+        <view class="muted">预订 {{item.reservedCount}}/{{item.maxCount}} · 已核销 {{item.completedCount}} · 待取 {{item.pendingCount}} · 核销率 {{item.verifyRate}}%</view>
+
+        <view wx:if="{{!item.dishCounts.length}}" class="notice">暂无预订</view>
+        <block wx:else>
+          <view class="dish-count" wx:for="{{item.dishCounts}}" wx:for-item="dish" wx:key="dishId">
+            <view class="dish-count-name">{{dish.name}}</view>
+            <view class="dish-count-qty">{{dish.qty}} 份</view>
+          </view>
+        </block>
+      </view>
+    </block>
+  </block>
+</view>

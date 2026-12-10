@@ -1,0 +1,58 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">{{error}}</view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">输入职工取餐码</view>
+      <view class="form-item">
+        <input
+          class="code-input"
+          type="number"
+          maxlength="6"
+          placeholder="6 位取餐码"
+          value="{{code}}"
+          bindinput="onInput"
+        />
+      </view>
+      <view class="btn {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中...' : '查询订单'}}</view>
+      <view class="muted tip">演示数据里，职工「张晓」今日午餐的取餐码可在「我的订单」中查看。</view>
+    </view>
+
+    <block wx:if="{{order}}">
+      <view class="section-title">订单信息</view>
+      <view class="card">
+        <view class="form-item">
+          <view class="form-label">取餐码</view>
+          <view class="form-value">{{order.pickupCode}}</view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">餐次</view>
+          <view class="form-value">{{order.date}} {{order.mealLabel}}</view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">菜品</view>
+          <view class="form-value">{{itemText}}</view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">能量</view>
+          <view class="form-value">{{order.total.kcal}} kcal</view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">下单时间</view>
+          <view class="form-value">{{createdText}}</view>
+        </view>
+        <view class="form-item">
+          <view class="form-label">状态</view>
+          <view class="form-value">{{statusText}}</view>
+        </view>
+      </view>
+
+      <view class="safe-bottom" wx:if="{{order.status === 'reserved'}}">
+        <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify">{{verifying ? '核销中...' : '确认核销'}}</view>
+      </view>
+      <view wx:else class="notice notice-ok">该订单当前状态为「{{statusText}}」，无需重复核销。</view>
+    </block>
+  </block>
+</view>

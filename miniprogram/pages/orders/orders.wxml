@@ -1,0 +1,35 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">
+    <view>{{error}}</view>
+    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+  </view>
+
+  <view wx:elif="{{!loggedIn}}" class="empty">
+    <view>登录后可查看你的订单</view>
+    <view class="btn retry" bindtap="onGoLogin">去登录</view>
+  </view>
+
+  <view wx:elif="{{!orders.length}}" class="empty">还没有订单，去「订餐」页预订吧</view>
+
+  <view wx:else>
+    <view class="card order-card" wx:for="{{orders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
+      <view class="row">
+        <view class="card-title">{{item.date}} {{item.mealLabel}}</view>
+        <view class="tag {{item.statusClass}}">{{item.statusText}}</view>
+      </view>
+      <view class="muted item-text">{{item.itemText}}</view>
+      <view class="row order-foot">
+        <view class="muted">{{item.createdText}} · {{item.total.kcal}} kcal</view>
+        <view class="muted">取餐码 {{item.pickupCode}}</view>
+      </view>
+      <view
+        wx:if="{{item.status === 'reserved'}}"
+        class="btn btn-danger cancel"
+        data-id="{{item.id}}"
+        catchtap="onCancel"
+      >取消订单</view>
+    </view>
+  </view>
+</view>

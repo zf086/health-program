@@ -1,0 +1,89 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">基本信息</view>
+      <view class="form-item">
+        <view class="form-label">姓名</view>
+        <input class="form-value" value="{{form.name}}" data-field="name" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">部门</view>
+        <input class="form-value" value="{{form.dept}}" data-field="dept" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">性别</view>
+        <view class="options">
+          <view class="chip {{form.gender === 'male' ? 'active' : ''}}" data-gender="male" bindtap="onGender">男</view>
+          <view class="chip {{form.gender === 'female' ? 'active' : ''}}" data-gender="female" bindtap="onGender">女</view>
+        </view>
+      </view>
+      <view class="form-item">
+        <view class="form-label">年龄</view>
+        <input class="form-value" type="number" value="{{form.age}}" data-field="age" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">身高 (cm)</view>
+        <input class="form-value" type="digit" value="{{form.height}}" data-field="height" bindinput="onInput" />
+      </view>
+      <view class="form-item">
+        <view class="form-label">体重 (kg)</view>
+        <input class="form-value" type="digit" value="{{form.weight}}" data-field="weight" bindinput="onInput" />
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">体力活动水平</view>
+      <view
+        class="activity-item {{item.key === form.activity ? 'active' : ''}}"
+        wx:for="{{activityLevels}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onActivity"
+      >
+        <view class="activity-label">{{item.label}}</view>
+        <view class="muted">{{item.desc}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">过敏原</view>
+      <view class="muted">选择后，菜谱与订餐页会提示含这些成分的菜品。</view>
+      <view class="chips">
+        <view
+          class="chip {{item.active ? 'active' : ''}}"
+          wx:for="{{allergenOptions}}"
+          wx:key="name"
+          data-name="{{item.name}}"
+          bindtap="onToggleAllergen"
+        >{{item.name}}</view>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="card-title">每日推荐摄入量（自动计算）</view>
+      <view class="form-item">
+        <view class="form-label">基础代谢 BMR</view>
+        <view class="form-value">{{targets.bmr}} kcal</view>
+      </view>
+      <view class="form-item">
+        <view class="form-label">每日能量</view>
+        <view class="form-value">{{targets.kcal}} kcal</view>
+      </view>
+      <view class="form-item">
+        <view class="form-label">蛋白质 / 脂肪 / 碳水</view>
+        <view class="form-value">{{targets.protein}}g / {{targets.fat}}g / {{targets.carb}}g</view>
+      </view>
+      <view class="form-item">
+        <view class="form-label">钠上限</view>
+        <view class="form-value">{{targets.sodium}} mg</view>
+      </view>
+      <view class="notice">计算模型：Mifflin-St Jeor 公式 + 活动系数，供能比 15%/25%/60%。仅作参考，不构成医疗建议。</view>
+    </view>
+
+    <view class="safe-bottom">
+      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中...' : '保存档案'}}</view>
+    </view>
+  </block>
+</view>

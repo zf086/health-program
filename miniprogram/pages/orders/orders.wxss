@@ -1,0 +1,22 @@
+.order-card {
+  margin-bottom: 20rpx;
+}
+
+.item-text {
+  margin: 12rpx 0;
+}
+
+.order-foot {
+  margin-top: 8rpx;
+}
+
+.cancel {
+  margin-top: 20rpx;
+  padding: 16rpx 0;
+  font-size: 26rpx;
+}
+
+.retry {
+  width: 240rpx;
+  margin: 32rpx auto 0;
+}

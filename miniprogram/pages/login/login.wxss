@@ -1,0 +1,8 @@
+.login-btn {
+  margin-top: 24rpx;
+}
+
+.center {
+  text-align: center;
+  margin-top: 16rpx;
+}

@@ -1,0 +1,65 @@
+<view class="container">
+  <view wx:if="{{loading}}" class="loading">加载中...</view>
+
+  <view wx:elif="{{error}}" class="empty">{{error}}</view>
+
+  <block wx:else>
+    <view class="card">
+      <view class="card-title">菜谱基础信息</view>
+
+      <picker mode="date" value="{{date}}" bindchange="onDateChange">
+        <view class="form-item">
+          <view class="form-label">日期</view>
+          <view class="form-value">{{date}}</view>
+        </view>
+      </picker>
+
+      <view class="form-item">
+        <view class="form-label">餐次</view>
+        <view class="meal-tabs">
+          <view
+            class="meal-tab {{item.type === mealType ? 'active' : ''}}"
+            wx:for="{{mealTypes}}"
+            wx:key="type"
+            data-type="{{item.type}}"
+            bindtap="onPickMeal"
+          >{{item.label}}</view>
+        </view>
+      </view>
+
+      <picker mode="time" value="{{deadline}}" bindchange="onDeadlineChange">
+        <view class="form-item">
+          <view class="form-label">订餐截止时间</view>
+          <view class="form-value">{{deadline}}</view>
+        </view>
+      </picker>
+
+      <view class="form-item">
+        <view class="form-label">份数上限</view>
+        <input class="form-value" type="number" value="{{maxCount}}" bindinput="onMaxCountInput" />
+      </view>
+    </view>
+
+    <view class="section-title">选择菜品（已选 {{selectedCount}} 道）</view>
+
+    <view class="card">
+      <view
+        class="dish-item {{item.selected ? 'active' : ''}}"
+        wx:for="{{dishes}}"
+        wx:key="id"
+        data-id="{{item.id}}"
+        bindtap="onToggleDish"
+      >
+        <view class="dish-main">
+          <view class="dish-name">{{item.name}}</view>
+          <view class="muted">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
+        </view>
+        <view class="check {{item.selected ? 'checked' : ''}}">{{item.selected ? '已选' : '未选'}}</view>
+      </view>
+    </view>
+
+    <view class="safe-bottom">
+      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSubmit">{{saving ? '发布中...' : '发布菜谱'}}</view>
+    </view>
+  </block>
+</view>

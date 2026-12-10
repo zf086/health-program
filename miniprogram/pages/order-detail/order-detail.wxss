@@ -1,0 +1,17 @@
+.code-card {
+  text-align: center;
+  padding: 40rpx 24rpx;
+}
+
+.pickup-code {
+  font-size: 72rpx;
+  font-weight: 500;
+  letter-spacing: 12rpx;
+  color: #1E9C8A;
+  margin: 16rpx 0;
+}
+
+.retry {
+  width: 240rpx;
+  margin: 32rpx auto 0;
+}

@@ -1,0 +1,56 @@
+.login-card {
+  text-align: center;
+  padding: 48rpx 24rpx;
+}
+
+.login-btn {
+  margin-top: 32rpx;
+}
+
+.user-card {
+  display: flex;
+  align-items: center;
+}
+
+.avatar {
+  width: 96rpx;
+  height: 96rpx;
+  line-height: 96rpx;
+  text-align: center;
+  border-radius: 50%;
+  background-color: #1E9C8A;
+  color: #FFFFFF;
+  font-size: 40rpx;
+  margin-right: 24rpx;
+}
+
+.user-info {
+  flex: 1;
+}
+
+.user-name {
+  font-size: 32rpx;
+  font-weight: 500;
+}
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid #EEF0F2;
+  font-size: 28rpx;
+}
+
+.menu-item:last-child {
+  border-bottom: none;
+}
+
+.arrow {
+  color: #C4C7CC;
+}
+
+.footer {
+  text-align: center;
+  margin-top: 32rpx;
+}
