@@ -10,6 +10,7 @@ Page({
     roleLabel: '',
     userInitial: '',
     version: services.version,
+    isCloud: services.isCloud,
     modeText: services.isCloud ? '云开发模式' : '本地演示数据'
   },
 

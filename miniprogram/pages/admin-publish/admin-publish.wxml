@@ -59,7 +59,7 @@
           <image
             wx:if="{{item.hasImage}}"
             class="dish-thumb-img"
-            src="{{item.image}}"
+            src="{{item.imageSrc}}"
             mode="aspectFill"
             lazy-load
           />

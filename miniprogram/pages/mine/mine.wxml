@@ -52,7 +52,8 @@
     </block>
 
     <view class="card">
-      <view class="menu-item" bindtap="onSwitchRole">
+      <!-- 角色由服务端判定时，"切换角色"没有意义，只在本地演示模式显示 -->
+      <view wx:if="{{!isCloud}}" class="menu-item" bindtap="onSwitchRole">
         <text>切换角色（演示用）</text>
         <text class="arrow">&gt;</text>
       </view>

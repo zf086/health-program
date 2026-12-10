@@ -43,7 +43,18 @@ function uid(prefix) {
   return prefix + '_' + Date.now().toString(36) + Math.floor(Math.random() * 100000).toString(36)
 }
 
-function genPickupCode() {
+/**
+ * 生成取餐码
+ *
+ * 6 位随机码在几百单的量级上确实可能撞号（生日问题），一旦撞号，
+ * 管理员扫码会核销到别人的订单，所以这里必须避开已有码。
+ */
+function genPickupCode(existingCodes) {
+  const used = existingCodes || []
+  for (let i = 0; i < 50; i++) {
+    const code = String(100000 + Math.floor(Math.random() * 900000))
+    if (used.indexOf(code) < 0) return code
+  }
   return String(100000 + Math.floor(Math.random() * 900000))
 }
 
@@ -82,15 +93,16 @@ function ensureSeed() {
   write(K.users, seed.USERS.map(function (u) { return Object.assign({}, u) }))
 
   const orders = []
+  const usedCodes = []
   for (let i = 6; i >= 1; i--) {
     const date = dateUtil.addDays(base, -i)
     const dayIndex = 6 - i
     ;['breakfast', 'lunch', 'dinner'].forEach(function (type) {
       if (type === 'breakfast' && dayIndex % 2 === 1) return
-      orders.push(buildOrder('mock_staff_01', date, type, demoItems(type, dayIndex), 'completed'))
+      orders.push(buildOrder('mock_staff_01', date, type, demoItems(type, dayIndex), 'completed', usedCodes))
     })
   }
-  orders.push(buildOrder('mock_staff_01', base, 'lunch', demoItems('lunch', 2), 'reserved'))
+  orders.push(buildOrder('mock_staff_01', base, 'lunch', demoItems('lunch', 2), 'reserved', usedCodes))
   write(K.orders, orders)
 
   // 历史评价：让菜品评分在首次运行就有数据，同时保留部分订单"未评价"以便演示评价流程
@@ -133,8 +145,10 @@ function snapshotItems(items) {
   })
 }
 
-function buildOrder(openid, date, mealType, items, status) {
+function buildOrder(openid, date, mealType, items, status, usedCodes) {
   const snapshots = snapshotItems(items)
+  const pickupCode = genPickupCode(usedCodes)
+  if (usedCodes) usedCodes.push(pickupCode)
   return {
     id: uid('ord'),
     openid: openid,
@@ -145,7 +159,7 @@ function buildOrder(openid, date, mealType, items, status) {
     items: snapshots,
     total: nutrition.sumNutrition(snapshots),
     status: status,
-    pickupCode: genPickupCode(),
+    pickupCode: pickupCode,
     createdAt: dateUtil.toTimestamp(date, status === 'completed' ? '08:10' : '09:00'),
     verifiedAt: status === 'completed' ? dateUtil.toTimestamp(date, '12:05') : null
   }
@@ -365,13 +379,14 @@ function uploadImage(tempFilePath) {
     }
     if (!fs || !fs.saveFile) {
       // 环境不支持文件系统时，先用临时路径保证能预览（重启会失效）
-      resolve(tempFilePath)
+      resolve({ fileID: tempFilePath, url: tempFilePath })
       return
     }
     fs.saveFile({
       tempFilePath: tempFilePath,
       success: function (res) {
-        resolve(res.savedFilePath)
+        // 本地模式 fileID 就是本地路径，url 同值
+        resolve({ fileID: res.savedFilePath, url: res.savedFilePath })
       },
       fail: function () {
         reject(new Error('图片保存失败，请重试'))
@@ -535,7 +550,16 @@ function createOrder(payload) {
   }).length
   if (activeCount >= menu.maxCount) throw new Error('该餐次已订满')
 
-  const order = buildOrder(session.openid, menu.date, menu.mealType, items, 'reserved')
+  const order = buildOrder(
+    session.openid,
+    menu.date,
+    menu.mealType,
+    items,
+    'reserved',
+    orders.map(function (o) {
+      return o.pickupCode
+    })
+  )
   order.menuId = menu.id
   order.createdAt = Date.now()
   orders.unshift(order)

@@ -46,7 +46,10 @@ function decorate(dish) {
     emoji: d.emoji || CATEGORY_EMOJI[d.category] || '🍽',
     toneBg: tone.bg,
     toneFg: tone.fg,
-    hasImage: !!d.image
+    hasImage: !!d.image,
+    // 云开发免费额度的云存储不可公开读，image 是 fileID 不能直接给 <image>，
+    // 渲染统一用 imageSrc（云函数换好的临时链接）；本地演示模式没有 imageUrl，退回本地路径
+    imageSrc: d.imageUrl || d.image || ''
   })
 }
 

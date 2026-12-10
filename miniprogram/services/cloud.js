@@ -53,10 +53,11 @@ module.exports = {
     return call('setDishEnabled', { dishId: dishId, enabled: enabled })
   },
   /**
-   * 上传菜品图片到云存储
+   * 上传菜品图片
    *
-   * 云存储权限建议设为「所有用户可读、仅创建者可写」，
-   * 这样前端可以直接用返回的 fileID 展示，写入仍受限制。
+   * 不直传 wx.cloud.uploadFile：免费额度的云存储权限只允许「仅创建者可读写」，
+   * 直传后其他职工读不到图。改为读成 base64 交给云函数写入（云函数有管理员权限），
+   * 展示时由云函数换临时链接，见 cloudfunctions/api 的 uploadDishImage。
    */
   uploadImage: function (tempFilePath, ext) {
     return new Promise(function (resolve, reject) {
@@ -64,17 +65,32 @@ module.exports = {
         reject(new Error('缺少图片文件'))
         return
       }
+      let fs = null
+      try {
+        fs = wx.getFileSystemManager()
+      } catch (err) {
+        fs = null
+      }
+      if (!fs || !fs.readFile) {
+        reject(new Error('当前环境不支持读取本地文件'))
+        return
+      }
       const suffix = ext || (String(tempFilePath).match(/\.(\w+)$/) || [])[1] || 'jpg'
-      const cloudPath =
-        'dish-images/' + Date.now() + '_' + Math.floor(Math.random() * 100000) + '.' + suffix
-      wx.cloud.uploadFile({
-        cloudPath: cloudPath,
+      fs.readFile({
         filePath: tempFilePath,
+        encoding: 'base64',
         success: function (res) {
-          resolve(res.fileID)
+          call('uploadDishImage', { base64: res.data, ext: suffix })
+            .then(function (data) {
+              // fileID 用于保存到菜品记录，url 是可立即渲染的临时链接
+              resolve({ fileID: data.fileID, url: data.url || '' })
+            })
+            .catch(function (err) {
+              reject(new Error((err && err.message) || '图片上传失败'))
+            })
         },
-        fail: function (err) {
-          reject(new Error((err && err.errMsg) || '图片上传失败'))
+        fail: function () {
+          reject(new Error('读取图片失败'))
         }
       })
     })

@@ -56,7 +56,7 @@
 - **后端（可选）**：微信云开发云函数 `cloudfunctions/api`，Node.js + wx-server-sdk
 - **营养模型**：Mifflin-St Jeor 公式计算基础代谢率，乘活动系数得每日能量消耗；供能比 15% / 25% / 60%；钠上限 2000 mg
 - **二维码**：`miniprogram/utils/qrcode.js` 自研编码器（QR 版本 1 / 纠错 M，21×21），不引入第三方库
-- **菜品图片**：管理员在小程序内上传，`utils/image.js` 压缩到 200 KB 内；本地演示模式用 `wx.getFileSystemManager().saveFile` 转存到本地用户目录，云开发模式上传云存储并保存 fileID
+- **菜品图片**：管理员在小程序内上传，`utils/image.js` 压缩到 200 KB 内；本地演示模式用 `wx.getFileSystemManager().saveFile` 转存到本地用户目录；云开发模式因免费额度限制存储读权限，改为「读成 base64 → 云函数写入云存储 → 云函数换临时链接渲染」（`uploadDishImage`），不依赖付费套餐
 
 两个刻意的架构决策：
 
@@ -73,8 +73,8 @@ miniprogram/
   images/tabbar/  tabBar 图标（81×81，未选中/选中两套）
   config.js     全局配置（是否启用云开发、环境 ID、订阅消息模板 ID）
 cloudfunctions/api/   云函数（单入口 action 路由，权限校验在服务端）
-scripts/        tabBar 图标生成、二维码自检、端到端回归测试、预览图生成
-docs/           界面预览图、阶段说明
+scripts/        tabBar 图标生成、二维码自检、端到端回归（本地 / 云函数）、预览图生成
+docs/           界面预览图、阶段 1 交付说明、阶段 2 云开发部署指南
 ```
 
 ## 数据模型
@@ -107,23 +107,27 @@ docs/           界面预览图、阶段说明
 | 本地演示（默认） | `config.USE_CLOUD = false` | `wx.setStorage` 本地缓存 | 开发调试、答辩演示，零依赖、零配置 |
 | 云开发 | `USE_CLOUD = true` + 填 `CLOUD_ENV` | 云数据库 / 云存储 | 正式运行、多人共享数据 |
 
-切换到云开发的步骤（完整说明与提审清单见 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md)）：
+切换到云开发的步骤（完整步骤、权限/索引配置与验收清单见 [`docs/阶段2-云开发部署指南.md`](docs/阶段2-云开发部署指南.md)，提审清单见 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md)）：
 
 1. 开发者工具开通云开发，环境 ID 填入 `miniprogram/config.js` 的 `CLOUD_ENV`，`USE_CLOUD` 改为 `true`
-2. 右键 `cloudfunctions/api` → 上传并部署（云端安装依赖），首次运行自动初始化菜品与菜谱
-3. 6 个集合权限全部设为**仅云函数可读写**，前端不直连数据库
-4. 云函数环境变量 `ADMIN_OPENIDS` 填管理员 openid（逗号分隔），或建 `admins` 集合写入 `{ openid }`
-5. 云存储建 `dish-images/` 目录，权限设为「所有用户可读、仅创建者可写」
-6. 订阅消息模板 ID 同时填入 `config.SUBSCRIBE_TEMPLATE_ID` 与云函数环境变量 `SUBSCRIBE_TEMPLATE_ID`
+2. 右键 `cloudfunctions/api` → 上传并部署（云端安装依赖）
+3. 在云函数测试面板依次执行 `{"action":"initCollections"}`（建 7 个集合）与 `{"action":"ensureSeed"}`（播种菜品与菜谱），两者都幂等
+4. 7 个集合权限全部设为**所有用户不可读写**（只有云函数能访问），前端不直连数据库
+5. 建索引：`menus.date`、`orders.menuId`、`orders._openid`、`reviews.date`、`reviews.orderId`（唯一）、`dishes.id`（唯一），以及 **`orders.pickupCode`（唯一，P0）**
+6. 云函数环境变量 `ADMIN_OPENIDS` 填管理员 openid（逗号分隔），或建 `admins` 集合写入 `{ openid }`
+7. 云存储建 `dish-images/` 目录，权限设为「所有用户可读、仅创建者可写」；订阅消息模板 ID 同时填入 `config.SUBSCRIBE_TEMPLATE_ID` 与云函数环境变量
 
 ## 自检与测试
 
 不需要微信开发者工具，Node 即可跑：
 
 ```bash
-node scripts/e2e-mock.js     # 端到端回归：85 项断言，覆盖订餐规则、越权、核销、统计、评价、菜品库
+node scripts/e2e-mock.js     # 本地数据层回归：86 项，覆盖订餐规则、越权、核销、统计、评价、菜品库
+node scripts/e2e-cloud.js    # 云函数回归：55 项，用内存版 wx-server-sdk 跑通 cloudfunctions/api
 node scripts/qr-selftest.js  # 二维码编码自检：11 项（定位/定时图形、RS 伴随式、格式信息 BCH）
 ```
+
+`e2e-cloud.js` 除了验证云函数的权限与业务逻辑，还会逐字段比对 `cloudfunctions/api/seed.js` 与 `miniprogram/services/seed.js` 两份演示数据，防止两端漂移。
 
 生成资源（改动配色或菜品后可重跑）：
 
@@ -148,12 +152,14 @@ python scripts/gen-preview.py                            # 重新生成 docs/pre
 
 ## 版本
 
+- **v1.2.0** — 阶段 2「接入真实后端」：云开发环境部署落地（集合初始化与播种脚本化）、修复云函数写入未带 `_openid` 导致登录失败、引导期管理员自动授权 + `whoami` 诊断动作、菜品图片改为云函数代理（免费额度下也能全员可见）、云函数端自动化测试（82 项）、部署指南与验收清单。
 - **v1.1.0** — 阶段 1「补齐体验」：菜品库管理与图片上传、菜品缩略图与评分、tabBar 图标、扫码核销 + 取餐二维码、订餐提醒订阅消息、菜品评价与反馈、骨架屏；登录改为云模式下由服务端判定角色。详见 [`docs/阶段1-体验补齐说明.md`](docs/阶段1-体验补齐说明.md)。
 - **v1.0.0** — 首个版本，完成 MVP 阶段全部核心功能。
 
 ## 已知限制与合规
 
 - 菜品图片由管理员自行上传（`菜品库 → 编辑 → 上传实拍图`）。没有配图的菜品会用「分类配色 + emoji」兜底，不会出现破图；「菜品库」页可按「未配图」筛选，一次性补齐。
+- 免费额度的云存储不支持「所有用户可读」（需付费个人版），因此图片读写均经云函数代理、用临时链接渲染（有效期 2 小时）。图片量大或需要长期直链时，再考虑升级套餐或改用 CDN。
 - 本地演示模式的图片存在手机本地用户目录（`wxfile://usr/...`），换设备或清除小程序数据会丢失；正式环境请切到云开发模式，图片走云存储。
 - 取餐二维码按 QR 标准实现并做了结构自检，但**仍建议在真机上用另一台手机扫一次**确认（编码器未在真机环境验证过）。
 - 核销扫码与图片上传都需要相机/相册权限：正式提审前必须在「微信公众平台 - 设置 - 服务内容声明 - 用户隐私保护指引」中声明**摄像头、相册**用途，否则相关接口会被拒绝。
@@ -170,8 +176,9 @@ python scripts/gen-preview.py                            # 重新生成 docs/pre
 | 项 | 内容 |
 |---|---|
 | 题目 | 《企业职工膳食管理服务小程序设计》 |
-| 作者 | 待补充 |
-| 指导教师 | 待补充 |
-| 学校 / 院系 | 待补充 |
+| 作者 | 知风 |
+| 指导教师 | 林沣 |
+| 学校 | 广东工商职业技术大学 |
+| 院系 | 健康学院 |
 | 完成时间 | 2026-12 |
 | 许可 | 仅用于毕业设计答辩与学习交流，未授权商用 |

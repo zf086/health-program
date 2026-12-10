@@ -30,10 +30,14 @@ exports.main = async (event) => {
 
 async function handle(action, payload, openid) {
   switch (action) {
+    case 'initCollections':
+      return initCollections()
     case 'ensureSeed':
       return ensureSeed()
     case 'login':
       return login(payload, openid)
+    case 'whoami':
+      return whoami(openid)
     case 'getCurrentUser':
       return getCurrentUser(openid)
     case 'logout':
@@ -46,6 +50,8 @@ async function handle(action, payload, openid) {
       return getDishes()
     case 'saveDish':
       return saveDish(payload, openid)
+    case 'uploadDishImage':
+      return uploadDishImage(payload, openid)
     case 'setDishEnabled':
       return setDishEnabled(payload, openid)
     case 'getMenus':
@@ -89,6 +95,28 @@ async function handle(action, payload, openid) {
 
 /* ---------------- 初始化 ---------------- */
 
+const COLLECTIONS = ['users', 'dishes', 'menus', 'orders', 'sessions', 'reviews', 'admins']
+
+/**
+ * 创建缺失的集合
+ *
+ * 云开发不会自动建集合，第一次调用任何读写接口都会因为「集合不存在」失败。
+ * 部署后先执行一次这个动作，可以省掉在控制台逐个点 7 次。
+ * 幂等：已存在的集合跳过；只建空集合，不写任何业务数据，因此不要求管理员身份。
+ */
+async function initCollections() {
+  const created = []
+  for (const name of COLLECTIONS) {
+    try {
+      await col(name).count()
+    } catch (err) {
+      await lib.db.createCollection(name)
+      created.push(name)
+    }
+  }
+  return { created: created, collections: COLLECTIONS }
+}
+
 async function ensureSeed() {
   const countRes = await col('dishes').count()
   if (countRes.total > 0) return { seeded: false }
@@ -121,9 +149,23 @@ async function ensureSeed() {
 
 async function login(payload, openid) {
   // 角色由服务端判定，前端传什么都不作数：
-  // 管理员白名单来自云函数环境变量 ADMIN_OPENIDS（逗号分隔的 openid），
-  // 或云数据库 admins 集合（{ openid } 文档）。首次登录默认是职工。
-  const shouldBeAdmin = await checkAdmin(openid)
+  // 1. 管理员白名单：环境变量 ADMIN_OPENIDS（逗号分隔）或云数据库 admins 集合；
+  // 2. 引导期兜底：库里还没有任何管理员时，第一个登录的人自动成为管理员，
+  //    这样部署后不用去控制台抄 openid 就能进管理端。
+  //    正式环境请配置白名单，并把环境变量 BOOTSTRAP_ADMIN 设为 false 关掉这条兜底。
+  let shouldBeAdmin = await checkAdmin(openid)
+  if (!shouldBeAdmin && String(process.env.BOOTSTRAP_ADMIN || 'true') !== 'false') {
+    try {
+      const adminCount = await col('users').where({ role: 'admin' }).count()
+      if (adminCount.total === 0) {
+        shouldBeAdmin = true
+        console.log('[login] 引导期：库中无管理员，' + openid + ' 自动成为管理员')
+      }
+    } catch (err) {
+      console.warn('[login] 引导期检查失败：', (err && err.message) || err)
+    }
+  }
+
   const role = shouldBeAdmin ? 'admin' : 'staff'
   const name = String(payload.name || '').trim()
 
@@ -135,8 +177,10 @@ async function login(payload, openid) {
       dept: role === 'admin' ? '行政部' : '研发部',
       allergens: []
     })
+    // 云函数写入不会自动带 _openid，必须手动写，否则按 _openid 查询永远查不到
+    data._openid = openid
     const addRes = await col('users').add({ data: data })
-    user = Object.assign({ _id: addRes._id, _openid: openid }, data)
+    user = Object.assign({ _id: addRes._id }, data)
   } else {
     const patch = {}
     if (user.role !== role) patch.role = role
@@ -151,7 +195,7 @@ async function login(payload, openid) {
   if (session) {
     await col('sessions').doc(session._id).update({ data: { loginAt: Date.now() } })
   } else {
-    await col('sessions').add({ data: { active: true, loginAt: Date.now() } })
+    await col('sessions').add({ data: { _openid: openid, active: true, loginAt: Date.now() } })
   }
 
   return {
@@ -172,13 +216,76 @@ async function checkAdmin(openid) {
     })
     .filter(Boolean)
   if (list.indexOf(openid) >= 0) return true
-  try {
-    const res = await col('admins').where({ openid: openid }).limit(1).get()
-    return res.data.length > 0
-  } catch (err) {
-    // admins 集合不存在时不阻塞登录
-    return false
+
+  // 兼容两种写法：admins 集合里的字段可能叫 openid，也可能是控制台自动生成的 _openid
+  const fields = ['openid', '_openid']
+  for (const field of fields) {
+    try {
+      const query = {}
+      query[field] = openid
+      const res = await col('admins').where(query).limit(1).get()
+      if (res.data.length > 0) return true
+    } catch (err) {
+      // 集合不存在或权限异常时不要阻塞登录，但要留日志便于排查
+      console.warn('[checkAdmin] 查询 admins 失败，字段=' + field + '：', (err && err.message) || err)
+    }
   }
+  return false
+}
+
+/**
+ * 自助诊断：为什么我不是管理员
+ *
+ * 只返回调用者自己的信息，不泄露他人数据。开通管理员失败时先跑这个，
+ * 能直接看出是白名单没配置、字段名不对，还是 openid 抄错了。
+ */
+async function whoami(openid) {
+  const envList = String(process.env.ADMIN_OPENIDS || '')
+    .split(',')
+    .map(function (item) {
+      return item.trim()
+    })
+    .filter(Boolean)
+
+  const result = {
+    openid: openid,
+    envConfigured: envList.length > 0,
+    envMatched: envList.indexOf(openid) >= 0,
+    adminsMatched: false,
+    adminsCount: 0,
+    adminsError: '',
+    userRole: null,
+    userName: null
+  }
+
+  try {
+    const res = await col('admins').where({ openid: openid }).limit(5).get()
+    result.adminsCount = res.data.length
+    result.adminsMatched = res.data.length > 0
+  } catch (err) {
+    result.adminsError = (err && err.message) || String(err)
+  }
+
+  try {
+    const user = await lib.getUser(openid)
+    result.userRole = user ? user.role : null
+    result.userName = user ? user.name : null
+  } catch (err) {
+    result.adminsError = result.adminsError || ((err && err.message) || String(err))
+  }
+
+  // 引导期是否还可用：库里没有管理员时，下一次登录会自动成为管理员
+  try {
+    const adminCount = await col('users').where({ role: 'admin' }).count()
+    result.existingAdmins = adminCount.total
+    result.bootstrapDisabled = String(process.env.BOOTSTRAP_ADMIN || 'true') === 'false'
+    result.bootstrapAvailable = adminCount.total === 0 && !result.bootstrapDisabled
+  } catch (err) {
+    result.existingAdmins = -1
+  }
+
+  result.shouldBeAdmin = result.envMatched || result.adminsMatched || result.bootstrapAvailable
+  return result
 }
 
 async function getCurrentUser(openid) {
@@ -237,11 +344,112 @@ async function saveProfile(payload, openid) {
 
 /* ---------------- 菜品与菜谱 ---------------- */
 
+/* ---------------- 图片（云存储代理） ---------------- */
+
+/**
+ * 为什么图片要全走云函数
+ *
+ * 免费套餐（微信体验版）的云存储权限只允许「仅创建者可读写」，
+ * 「所有用户可读」这类共享读权限属于付费个人版能力。
+ * 如果直接把 fileID 交给 <image> 渲染，职工（非创建者）读不到图。
+ *
+ * 所以：上传用云函数写入（云函数有管理员权限），读取用 getTempFileURL 换临时链接。
+ * 这样免费额度下也能做到「管理员上传、所有职工都能看到」。
+ */
+
+const IMAGE_URL_TTL = 110 * 60 * 1000 // 临时链接有效期 2 小时，这里提前 10 分钟失效
+const imageUrlCache = new Map() // fileID -> { url, expire }
+
+async function resolveImageUrls(fileIds) {
+  const now = Date.now()
+  const need = []
+  fileIds.forEach(function (id) {
+    if (!id || String(id).indexOf('cloud://') !== 0) return
+    const hit = imageUrlCache.get(id)
+    if (!hit || hit.expire <= now) need.push(id)
+  })
+
+  if (need.length) {
+    try {
+      const res = await lib.cloud.getTempFileURL({ fileList: need })
+      ;(res.fileList || []).forEach(function (item) {
+        if (item && item.tempFileURL) {
+          imageUrlCache.set(item.fileID, {
+            url: item.tempFileURL,
+            expire: Date.now() + IMAGE_URL_TTL
+          })
+        }
+      })
+    } catch (err) {
+      console.warn('[image] 获取临时链接失败：', (err && err.message) || err)
+    }
+  }
+
+  const map = {}
+  fileIds.forEach(function (id) {
+    const hit = imageUrlCache.get(id)
+    if (hit && hit.url) map[id] = hit.url
+  })
+  return map
+}
+
+/** 给菜品列表补上可直接渲染的 imageUrl（不覆盖原始 image 字段） */
+async function attachImageUrls(dishes) {
+  const ids = dishes
+    .map(function (d) {
+      return d.image
+    })
+    .filter(Boolean)
+  // 没有图片时也统一带上空 imageUrl，前端不需要区分"字段缺失"和"没有图"
+  if (!ids.length) {
+    return dishes.map(function (d) {
+      return Object.assign({}, d, { imageUrl: '' })
+    })
+  }
+
+  const map = await resolveImageUrls(Array.from(new Set(ids)))
+  return dishes.map(function (d) {
+    return Object.assign({}, d, { imageUrl: map[d.image] || '' })
+  })
+}
+
+/** 管理员上传菜品图：小程序端读成 base64 传上来，云函数写入云存储 */
+async function uploadDishImage(payload, openid) {
+  await lib.requireAdmin(openid)
+  const base64 = String((payload && payload.base64) || '')
+  if (!base64) throw new Error('缺少图片数据')
+  // 请求体上限约 6MB，base64 膨胀 1/3，这里保守限制在 1.5MB 字符
+  if (base64.length > 1.5 * 1024 * 1024) throw new Error('图片过大，请压缩后重试')
+
+  const ext = (String((payload && payload.ext) || 'jpg').toLowerCase().replace(/[^a-z0-9]/g, '') || 'jpg')
+  const cloudPath = 'dish-images/' + Date.now() + '_' + Math.floor(Math.random() * 100000) + '.' + ext
+  const res = await lib.cloud.uploadFile({
+    cloudPath: cloudPath,
+    fileContent: Buffer.from(base64, 'base64')
+  })
+
+  // 顺手换一个临时链接，前端上传后可以立刻预览（fileID 本身不能直接给 <image>）
+  let url = ''
+  try {
+    const temp = await lib.cloud.getTempFileURL({ fileList: [res.fileID] })
+    const first = (temp.fileList || [])[0]
+    if (first && first.tempFileURL) {
+      url = first.tempFileURL
+      imageUrlCache.set(res.fileID, { url: url, expire: Date.now() + IMAGE_URL_TTL })
+    }
+  } catch (err) {
+    console.warn('[image] 上传后取临时链接失败：', (err && err.message) || err)
+  }
+
+  return { fileID: res.fileID, cloudPath: cloudPath, url: url }
+}
+
 async function getDishes() {
   const res = await col('dishes').limit(100).get()
-  return res.data.map(function (d) {
+  const list = res.data.map(function (d) {
     return Object.assign({ enabled: true }, d)
   })
+  return attachImageUrls(list)
 }
 
 /* ---------------- 菜品库维护（仅管理员） ---------------- */
@@ -346,9 +554,12 @@ async function decorateMenus(menus, openid) {
 
   const result = []
   for (const menu of menus) {
-    const dishes = (await loadDishesByIds(menu.dishIds)).map(function (d) {
-      return decorateDish(d, profile)
-    })
+    const raw = await loadDishesByIds(menu.dishIds)
+    const dishes = await attachImageUrls(
+      raw.map(function (d) {
+        return decorateDish(d, profile)
+      })
+    )
     const reservedCount = orders.filter(function (o) {
       return o.menuId === menu.id
     }).length
@@ -436,6 +647,7 @@ async function createOrder(payload, openid) {
   })
 
   const order = {
+    _openid: openid,
     menuId: menu.id,
     date: menu.date,
     mealType: menu.mealType,
@@ -447,7 +659,19 @@ async function createOrder(payload, openid) {
     createdAt: Date.now(),
     verifiedAt: null
   }
-  const addRes = await col('orders').add({ data: order })
+
+  // 取餐码是 6 位随机数，量大了会撞号。控制台给 pickupCode 建唯一索引后，
+  // 撞号会写入失败，这里换一个码重试，避免把错误直接抛给用户。
+  let addRes = null
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      addRes = await col('orders').add({ data: order })
+      break
+    } catch (err) {
+      if (attempt === 2) throw new Error('取餐码生成失败，请重试')
+      order.pickupCode = lib.genPickupCode()
+    }
+  }
   return Object.assign({ id: addRes._id, openid: openid }, order)
 }
 
@@ -549,6 +773,7 @@ async function createReview(payload, openid) {
 
   const user = await lib.requireUser(openid)
   const review = {
+    _openid: openid,
     orderId: orderId,
     userName: user.name || '职工',
     date: order.date,

@@ -32,11 +32,27 @@ global.wx = {
 }
 
 const root = path.join(__dirname, '..', 'miniprogram')
+
+// 这个脚本测的是本地 Mock 适配器，但 config.js 在正式部署后是 USE_CLOUD = true。
+// 所以先把配置改回 false 再 require services —— services/index.js 在模块初始化时读这个开关，
+// 这样测试始终跑本地实现，不受项目当前模式影响。
+const appConfig = require(path.join(root, 'config.js'))
+const originalUseCloud = appConfig.USE_CLOUD
+appConfig.USE_CLOUD = false
+
 const services = require(path.join(root, 'services', 'index.js'))
 const dateUtil = require(path.join(root, 'utils', 'date.js'))
 const dishUtil = require(path.join(root, 'utils', 'dish.js'))
 const qrcode = require(path.join(root, 'utils', 'qrcode.js'))
 const subscribe = require(path.join(root, 'utils', 'subscribe.js'))
+
+if (services.isCloud) {
+  console.error('测试环境校验失败：e2e-mock 必须运行在本地适配器上')
+  process.exit(1)
+}
+if (originalUseCloud) {
+  console.log('提示：config.USE_CLOUD 当前为 true，本次测试已临时切回本地 Mock')
+}
 
 /* ---------------- 断言 ---------------- */
 
@@ -176,6 +192,13 @@ async function main() {
     items: [{ dishId: target.dishIds[0], qty: 1 }]
   })
   eq('取消后可重新预订', reorder.status, 'reserved')
+
+  // 取餐码必须唯一，否则管理员扫码会核销到别人的订单
+  const myOrdersForCode = await services.getMyOrders()
+  const codes = myOrdersForCode.map(function (o) {
+    return o.pickupCode
+  })
+  eq('取餐码全局无重复', new Set(codes).size, codes.length)
 
   /* 满额拦截 */
   await services.logout()
@@ -363,8 +386,9 @@ async function main() {
     1
   )
 
-  const uploadedPath = await services.uploadImage('wxfile://tmp/test.jpg')
-  eq('无文件系统时图片路径兜底', uploadedPath, 'wxfile://tmp/test.jpg')
+  const uploaded = await services.uploadImage('wxfile://tmp/test.jpg')
+  eq('无文件系统时 fileID 兜底为原路径', uploaded.fileID, 'wxfile://tmp/test.jpg')
+  eq('本地模式预览链接与 fileID 一致', uploaded.url, 'wxfile://tmp/test.jpg')
 
   /* 订阅消息降级 */
   const sub = await subscribe.request('orderReminder')

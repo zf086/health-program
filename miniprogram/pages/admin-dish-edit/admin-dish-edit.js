@@ -14,6 +14,7 @@ function emptyForm() {
     carb: '',
     sodium: '',
     image: '',
+    imageSrc: '',
     enabled: true
   }
 }
@@ -74,6 +75,7 @@ Page({
               carb: String(dish.carb),
               sodium: String(dish.sodium),
               image: dish.image || '',
+              imageSrc: dish.imageUrl || dish.image || '',
               enabled: dish.enabled !== false
             }
           : emptyForm()
@@ -132,9 +134,10 @@ Page({
           if (prepared.over) {
             wx.showToast({ title: '图片偏大，可能影响加载速度', icon: 'none' })
           }
-          return services.uploadImage(prepared.path).then(function (url) {
+          return services.uploadImage(prepared.path).then(function (res) {
             self.setData({
-              'form.image': url,
+              'form.image': res.fileID,
+              'form.imageSrc': res.url || res.fileID,
               imageText: imageUtil.sizeText(prepared.size),
               uploading: false
             })
@@ -148,7 +151,7 @@ Page({
   },
 
   onRemoveImage() {
-    this.setData({ 'form.image': '', imageText: '' })
+    this.setData({ 'form.image': '', 'form.imageSrc': '', imageText: '' })
   },
 
   onSave() {

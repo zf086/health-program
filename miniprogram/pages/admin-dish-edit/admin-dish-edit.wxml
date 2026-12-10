@@ -13,7 +13,7 @@
 
       <view class="image-row">
         <view class="image-box" bindtap="onPickImage">
-          <image wx:if="{{form.image}}" class="image-preview" src="{{form.image}}" mode="aspectFill" />
+          <image wx:if="{{form.image}}" class="image-preview" src="{{form.imageSrc || form.image}}" mode="aspectFill" />
           <view wx:else class="image-empty">
             <text class="image-plus">＋</text>
             <text class="muted">上传实拍图</text>
