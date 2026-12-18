@@ -252,7 +252,7 @@ Page({
     }
     const maxCount = Number(this.data.maxCount)
     if (!Number.isFinite(maxCount) || maxCount < 1) {
-      wx.showToast({ title: '份数上限需大于 0', icon: 'none' })
+      wx.showToast({ title: '预订名额上限需大于 0', icon: 'none' })
       return
     }
     if (this.data.saving) return

@@ -187,7 +187,7 @@
         </view>
       </view>
 
-      <view class="list-note">营养数值为《中国食物成分表》折算估算值，仅供膳食参考</view>
+      <view class="list-note">营养数值为参考估算值，正式应用前需结合实际食材、配方与份量核定</view>
     </block>
   </view>
 

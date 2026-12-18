@@ -46,7 +46,7 @@
       </picker>
 
       <view class="form-item">
-        <view class="form-label">份数上限</view>
+        <view class="form-label">预订名额上限</view>
         <input class="form-value" type="number" placeholder="如 80" placeholder-class="input-placeholder" value="{{maxCount}}" bindinput="onMaxCountInput" />
       </view>
     </view>

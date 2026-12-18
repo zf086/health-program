@@ -174,7 +174,7 @@
 
       <view class="source-title">统计说明</view>
       <view class="source-text">营养数据依据已核销食堂订单估算，未包含其他饮食，仅供日常膳食参考。</view>
-      <view class="source-text">已预订未核销订单不计入统计；营养数值按《中国食物成分表》折算为估算值，不构成医疗建议。</view>
+      <view class="source-text">已预订未核销订单不计入统计；菜品营养值为原型系统的参考估算数据，正式应用前需结合实际食材、配方与份量核定，不构成医疗建议。</view>
     </view>
   </block>
 </view>
