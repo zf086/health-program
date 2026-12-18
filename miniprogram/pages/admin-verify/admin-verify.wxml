@@ -3,19 +3,23 @@
 
   <view wx:elif="{{error}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
-    <view class="empty-title">无法进入核销页</view>
+    <view class="empty-title">{{errorType === 'auth' ? '无法进入核销页' : '核销页加载失败'}}</view>
     <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions">
+      <view wx:if="{{errorType === 'auth'}}" class="btn btn-sm" bindtap="onRecheck" hover-class="tap-press">重新校验权限</view>
+      <view wx:else class="btn btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view>
+      <view class="btn btn-ghost btn-sm" bindtap="onBack" hover-class="tap-press">返回</view>
+    </view>
   </view>
 
   <block wx:else>
     <view class="admin-head">
-      <view class="admin-eyebrow">食堂管理</view>
       <view class="admin-title serif">核销取餐码</view>
       <view class="admin-desc">扫描职工取餐二维码，或手动输入 6 位数字，确认后即完成核销并计入营养统计。</view>
     </view>
 
     <view class="card">
-      <view class="btn scan-btn {{scanning ? 'disabled' : ''}}" bindtap="onScan">{{scanning ? '正在打开相机…' : '扫码核销'}}</view>
+      <view class="btn scan-btn {{scanning ? 'disabled' : ''}}" bindtap="onScan" hover-class="tap-press">{{scanning ? '正在打开相机…' : '扫码核销'}}</view>
 
       <view class="or-row">
         <view class="or-line"></view>
@@ -23,7 +27,7 @@
         <view class="or-line"></view>
       </view>
 
-      <view class="code-box">
+      <view class="code-box {{inputError ? 'has-error' : ''}}">
         <input
           class="code-input"
           type="number"
@@ -34,14 +38,25 @@
           bindinput="onInput"
         />
       </view>
-      <view class="btn btn-soft {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中…' : '查询订单'}}</view>
-      <view class="muted tip">演示数据里，职工「张晓」今日午餐的取餐码可在「我的订单」中查看。</view>
+      <view wx:if="{{inputError}}" class="input-error">{{inputError}}</view>
+      <view class="muted-sm code-hint">取餐码按字符串处理，以 0 开头的 6 位数字也能正常查询。</view>
+      <view class="btn btn-soft query-btn {{querying ? 'disabled' : ''}}" bindtap="onQuery" hover-class="tap-press">{{querying ? '查询中…' : '查询订单'}}</view>
+    </view>
+
+    <!-- 查无订单 / 查询失败 -->
+    <view wx:if="{{queryState === 'notFound'}}" class="notice notice-warn state-row">
+      <text class="state-text">{{queryError}}</text>
+      <text class="link state-link" bindtap="onReset" hover-class="tap-press">重新输入</text>
+    </view>
+    <view wx:elif="{{queryState === 'error'}}" class="notice notice-danger state-row">
+      <text class="state-text">{{queryError}}</text>
+      <text class="link state-link" bindtap="onQuery" hover-class="tap-press">重新查询</text>
     </view>
 
     <block wx:if="{{order}}">
       <view class="section-head">
         <view class="section-title">订单信息</view>
-        <text class="tag {{order.status === 'reserved' ? '' : (order.status === 'cancelled' ? 'tag-gray' : 'tag-line')}} section-tag">{{statusText}}</text>
+        <text class="tag {{order.status === 'cancelled' ? 'tag-gray' : ''}} section-tag">{{statusText}}</text>
       </view>
       <view class="card">
         <view class="form-item">
@@ -64,13 +79,38 @@
           <view class="form-label">下单时间</view>
           <view class="form-value">{{createdText}}</view>
         </view>
+        <view wx:if="{{verifiedText}}" class="form-item">
+          <view class="form-label">核销时间</view>
+          <view class="form-value">{{verifiedText}}</view>
+        </view>
       </view>
 
       <view wx:if="{{order.status === 'reserved'}}">
-        <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify">{{verifying ? '核销中…' : '确认核销'}}</view>
-        <view class="reset-link" bindtap="onReset">清空，继续核销下一单</view>
+        <view wx:if="{{verifyError}}" class="notice notice-danger verify-error">
+          <view>{{verifyError}}</view>
+          <view class="inline-actions">
+            <text class="link" bindtap="onQuery" hover-class="tap-press">重新查询</text>
+            <text class="link inline-link" bindtap="onReset" hover-class="tap-press">清空重试</text>
+          </view>
+        </view>
+        <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify" hover-class="tap-press">{{verifying ? '核销中…' : '确认核销'}}</view>
+        <view class="reset-link" bindtap="onReset" hover-class="tap-press">清空，继续核销下一单</view>
       </view>
-      <view wx:else class="notice notice-ok">该订单当前状态为「{{statusText}}」，无需重复核销。</view>
+      <view wx:elif="{{order.status === 'completed'}}">
+        <view class="notice notice-ok status-result">
+          <view class="result-title">已核销</view>
+          <view wx:if="{{verifiedText}}">该订单已于 {{verifiedText}} 核销完成，无需重复核销，核销结果已计入营养统计。</view>
+          <view wx:else>该订单已核销完成，无需重复核销，核销结果已计入营养统计。</view>
+        </view>
+        <view class="btn btn-soft" bindtap="onReset" hover-class="tap-press">继续核销下一单</view>
+      </view>
+      <view wx:else>
+        <view class="notice status-result">
+          <view class="result-title">已取消</view>
+          <view>该订单已取消，无法核销，请提醒职工重新预订。</view>
+        </view>
+        <view class="btn btn-soft" bindtap="onReset" hover-class="tap-press">继续核销下一单</view>
+      </view>
     </block>
 
     <block wx:if="{{recent.length}}">

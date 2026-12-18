@@ -34,16 +34,32 @@
 .meal-tabs {
   display: flex;
   justify-content: flex-end;
+  margin: -14rpx 0;
 }
 
 .meal-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76rpx;
   margin-left: 12rpx;
-  padding: 10rpx 24rpx;
+  padding: 0 26rpx;
   border-radius: 999rpx;
   background-color: var(--fill);
   color: var(--text-2);
   font-size: 24rpx;
   line-height: 1.4;
+  position: relative;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.meal-tab::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6rpx;
+  bottom: -6rpx;
 }
 
 .meal-tab:first-child {
@@ -65,7 +81,24 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 4rpx 16rpx;
+  padding: 0 4rpx 12rpx;
+  min-height: 72rpx;
+}
+
+.link-hit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 72rpx;
+  padding: 0 4rpx;
+}
+
+.empty-card {
+  text-align: center;
+  padding: 56rpx 32rpx 48rpx;
+}
+
+.empty-card .empty-actions {
+  margin-top: 28rpx;
 }
 
 .pick-row {
@@ -73,6 +106,11 @@
   align-items: center;
   padding: 24rpx 0;
   border-bottom: 1rpx solid var(--line-soft);
+  transition: opacity 0.18s ease;
+}
+
+.pick-row.active {
+  background-color: transparent;
 }
 
 .pick-row:last-child {
@@ -95,16 +133,29 @@
   height: 120rpx;
 }
 
+.pick-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
 .pick-name {
-  font-size: 28rpx;
+  margin-right: 10rpx;
+  font-size: 30rpx;
   font-weight: 600;
   color: var(--text);
   line-height: 1.4;
 }
 
+.pick-tag {
+  margin-bottom: 0;
+  padding: 2rpx 12rpx;
+  font-size: 24rpx;
+}
+
 .pick-meta {
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 

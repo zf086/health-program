@@ -70,6 +70,45 @@ function calcTargets(profile) {
   }
 }
 
+/**
+ * 个人档案指标合法性检查（不改变 calcTargets 的兜底行为，仅供页面判断能否展示参考量）
+ * 年龄 10~100 岁、身高 100~250 cm、体重 30~200 kg，与档案页保存校验保持一致。
+ */
+const METRIC_RANGES = {
+  age: { min: 10, max: 100 },
+  height: { min: 100, max: 250 },
+  weight: { min: 30, max: 200 }
+}
+
+function hasValidMetrics(profile) {
+  const p = profile || {}
+  return Object.keys(METRIC_RANGES).every(function (key) {
+    const value = Number(p[key])
+    const range = METRIC_RANGES[key]
+    return Number.isFinite(value) && value >= range.min && value <= range.max
+  })
+}
+
+/** 档案未填写完整或数值不合法时的占位参考量：页面显示「—」，不跳回默认体型的结果 */
+function placeholderTargets() {
+  return {
+    bmr: '—',
+    kcal: '—',
+    protein: '—',
+    fat: '—',
+    carb: '—',
+    sodium: SODIUM_LIMIT
+  }
+}
+
+/** 按档案计算参考量；指标不完整时返回占位值（valid=false），避免用默认体型误导用户 */
+function calcTargetsStrict(profile) {
+  if (!hasValidMetrics(profile)) {
+    return { valid: false, targets: placeholderTargets() }
+  }
+  return { valid: true, targets: calcTargets(profile) }
+}
+
 /** 累加菜品营养，items: [{kcal, protein, fat, carb, sodium, qty}] */
 function sumNutrition(items) {
   const total = { kcal: 0, protein: 0, fat: 0, carb: 0, sodium: 0 }
@@ -144,6 +183,9 @@ module.exports = {
   activityLabel,
   calcBMR,
   calcTargets,
+  hasValidMetrics,
+  placeholderTargets,
+  calcTargetsStrict,
   sumNutrition,
   statusOf,
   compareIntake,

@@ -1,9 +1,20 @@
 <view class="page profile-page">
   <view wx:if="{{loading}}" class="loading">正在读取个人档案…</view>
 
+  <view wx:elif="{{error}}" class="empty">
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">{{errorType === 'login' ? '登录后查看个人档案' : '个人档案没加载出来'}}</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions">
+      <view wx:if="{{errorType === 'login'}}" class="btn btn-sm" bindtap="onGoLogin" hover-class="tap-press">去登录</view>
+      <view wx:else class="btn btn-sm" bindtap="onReload" hover-class="tap-press">重新加载</view>
+      <view class="btn btn-ghost btn-sm empty-back" bindtap="onBack" hover-class="tap-press">返回</view>
+    </view>
+  </view>
+
   <block wx:else>
     <view class="profile-head">
-      <view class="profile-eyebrow">个人档案</view>
+      <view class="profile-eyebrow">饮食与参考量</view>
       <view class="profile-title serif">让参考量更贴合你</view>
       <view class="profile-desc">身高体重与活动量只用于估算每日参考摄入量，过敏原只用于菜谱与订餐提醒。</view>
     </view>
@@ -21,21 +32,30 @@
       <view class="form-item">
         <view class="form-label">性别</view>
         <view class="seg">
-          <view class="seg-item {{form.gender === 'male' ? 'active' : ''}}" data-gender="male" bindtap="onGender">男</view>
-          <view class="seg-item {{form.gender === 'female' ? 'active' : ''}}" data-gender="female" bindtap="onGender">女</view>
+          <view class="seg-item {{form.gender === 'male' ? 'active' : ''}}" data-gender="male" bindtap="onGender" hover-class="tap-press">男</view>
+          <view class="seg-item {{form.gender === 'female' ? 'active' : ''}}" data-gender="female" bindtap="onGender" hover-class="tap-press">女</view>
         </view>
       </view>
       <view class="form-item">
-        <view class="form-label">年龄</view>
-        <input class="form-value" type="number" placeholder="岁" placeholder-class="input-placeholder" value="{{form.age}}" data-field="age" bindinput="onInput" />
+        <view class="form-label">年龄（岁）</view>
+        <view class="form-field">
+          <input class="form-value" type="number" placeholder="如 30" placeholder-class="input-placeholder" value="{{form.age}}" data-field="age" bindinput="onInput" />
+          <view wx:if="{{fieldErrors.age}}" class="field-error">{{fieldErrors.age}}</view>
+        </view>
       </view>
       <view class="form-item">
         <view class="form-label">身高（cm）</view>
-        <input class="form-value" type="digit" placeholder="厘米" placeholder-class="input-placeholder" value="{{form.height}}" data-field="height" bindinput="onInput" />
+        <view class="form-field">
+          <input class="form-value" type="digit" placeholder="如 170" placeholder-class="input-placeholder" value="{{form.height}}" data-field="height" bindinput="onInput" />
+          <view wx:if="{{fieldErrors.height}}" class="field-error">{{fieldErrors.height}}</view>
+        </view>
       </view>
       <view class="form-item">
         <view class="form-label">体重（kg）</view>
-        <input class="form-value" type="digit" placeholder="千克" placeholder-class="input-placeholder" value="{{form.weight}}" data-field="weight" bindinput="onInput" />
+        <view class="form-field">
+          <input class="form-value" type="digit" placeholder="如 65" placeholder-class="input-placeholder" value="{{form.weight}}" data-field="weight" bindinput="onInput" />
+          <view wx:if="{{fieldErrors.weight}}" class="field-error">{{fieldErrors.weight}}</view>
+        </view>
       </view>
     </view>
 
@@ -48,6 +68,7 @@
         wx:key="key"
         data-key="{{item.key}}"
         bindtap="onActivity"
+        hover-class="tap-press"
       >
         <view class="grow">
           <view class="activity-label">{{item.label}}</view>
@@ -67,39 +88,40 @@
           wx:key="name"
           data-name="{{item.name}}"
           bindtap="onToggleAllergen"
+          hover-class="tap-press"
         >{{item.name}}</view>
       </view>
     </view>
 
     <view class="card target-card">
       <view class="card-title">每日推荐摄入量</view>
-      <view class="card-sub">自动计算 · 仅供参考</view>
+      <view class="card-sub">按当前档案估算 · 仅供参考</view>
 
       <view class="target-energy">
         <view>
           <view class="target-energy-label">每日能量</view>
           <view class="target-energy-row">
-            <text class="target-energy-num">{{targets.kcal}}</text>
-            <text class="target-energy-unit">kcal</text>
+            <text class="target-energy-num {{targetsReady ? '' : 'is-placeholder'}}">{{targets.kcal}}</text>
+            <text wx:if="{{targetsReady}}" class="target-energy-unit">kcal</text>
           </view>
         </view>
         <view class="target-bmr">
-          <view class="target-bmr-num">{{targets.bmr}}</view>
+          <view class="target-bmr-num {{targetsReady ? '' : 'is-placeholder'}}">{{targets.bmr}}</view>
           <view class="muted-sm">基础代谢 kcal</view>
         </view>
       </view>
 
       <view class="macro-grid">
         <view class="macro-cell">
-          <view class="macro-val">{{targets.protein}}<text class="macro-unit">g</text></view>
+          <view class="macro-val">{{targets.protein}}<text wx:if="{{targetsReady}}" class="macro-unit">g</text></view>
           <view class="macro-label">蛋白质</view>
         </view>
         <view class="macro-cell sep">
-          <view class="macro-val">{{targets.fat}}<text class="macro-unit">g</text></view>
+          <view class="macro-val">{{targets.fat}}<text wx:if="{{targetsReady}}" class="macro-unit">g</text></view>
           <view class="macro-label">脂肪</view>
         </view>
         <view class="macro-cell sep">
-          <view class="macro-val">{{targets.carb}}<text class="macro-unit">g</text></view>
+          <view class="macro-val">{{targets.carb}}<text wx:if="{{targetsReady}}" class="macro-unit">g</text></view>
           <view class="macro-label">碳水</view>
         </view>
         <view class="macro-cell sep">
@@ -108,11 +130,23 @@
         </view>
       </view>
 
-      <view class="notice">计算模型：Mifflin-St Jeor 公式 + 活动系数，供能比 15% / 25% / 60%，钠上限 2000 mg。仅作参考，不构成医疗建议。</view>
+      <view wx:if="{{!targetsReady}}" class="notice notice-warn">年龄、身高、体重填写完整且在规定范围内后，会自动估算每日参考量；当前显示为「—」。</view>
+      <view wx:else class="notice">参考量根据当前档案估算，请核对个人信息。</view>
+      <view class="muted-sm model-note">计算模型：Mifflin-St Jeor 公式 + 活动系数，供能比 15% / 25% / 60%，钠上限 2000 mg。仅作日常膳食参考，不构成医疗建议。</view>
     </view>
 
+    <view class="card privacy-card">
+      <view class="card-title">信息用途说明</view>
+      <view class="privacy-line">· 年龄、身高、体重仅用于估算每日营养参考量。</view>
+      <view class="privacy-line">· 活动水平仅用于计算每日能量参考值。</view>
+      <view class="privacy-line">· 过敏原仅用于菜谱与订餐时的冲突提醒。</view>
+      <view class="privacy-line">· 营养统计仅作日常膳食参考，不构成医疗建议。</view>
+    </view>
+
+    <view wx:if="{{saved}}" class="notice notice-ok saved-notice">档案已保存，参考量已按最新信息更新。</view>
+
     <view class="safe-bottom-tight">
-      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中…' : '保存档案'}}</view>
+      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSave" hover-class="tap-press">{{saving ? '保存中…' : '保存档案'}}</view>
     </view>
   </block>
 </view>
