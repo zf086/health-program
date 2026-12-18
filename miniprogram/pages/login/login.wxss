@@ -117,7 +117,34 @@
 
 .role-desc {
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.privacy-card {
+  padding: 28rpx 32rpx;
+}
+
+.privacy-heading {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.privacy-line {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.privacy-note {
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--line-soft);
+  font-size: 24rpx;
   line-height: 1.6;
   color: var(--text-2);
 }

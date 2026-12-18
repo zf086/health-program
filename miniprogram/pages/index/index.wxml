@@ -2,11 +2,11 @@
   <!-- 顶部：日期 + 标题 + 山水插画 -->
   <view class="hero">
     <view class="hero-copy">
-      <view class="hero-date-row" bindtap="onToggleDatePicker">
+      <view class="hero-date-row" bindtap="onToggleDatePicker" hover-class="tap-press">
         <text class="hero-date">{{dateText}} · {{weekdayText}}</text>
         <view class="date-switch">
           <text>切换日期</text>
-          <text class="date-switch-arrow">{{showDatePicker ? '×' : '+'}}</text>
+          <view class="arrow {{showDatePicker ? 'up' : ''}}"></view>
         </view>
       </view>
       <view class="hero-title serif">{{heroTitle}}</view>
@@ -25,6 +25,7 @@
       wx:key="date"
       data-date="{{item.date}}"
       bindtap="onPickDate"
+      hover-class="tap-press"
     >
       <view class="date-opt-label">{{item.label}}</view>
       <view class="date-opt-sub">{{item.head}} {{item.weekday}}</view>
@@ -41,6 +42,7 @@
           wx:key="type"
           data-type="{{item.type}}"
           bindtap="onPickMeal"
+          hover-class="tap-press"
         >{{item.label}}</view>
       </view>
       <view wx:if="{{menu && !loading}}" class="quota">
@@ -51,11 +53,8 @@
       </view>
     </view>
 
-    <!-- 状态提示 -->
-    <view wx:if="{{menu && reserved}}" class="notice notice-ok notice-row">
-      <text>你已预订该餐次，取餐时出示取餐码</text>
-      <text class="link" bindtap="onViewOrder">查看取餐码</text>
-    </view>
+    <!-- 状态提示：已预订时只提示状态，主要操作保留在底部按钮 -->
+    <view wx:if="{{menu && reserved}}" class="notice notice-ok">你已预订该餐次，取餐时出示取餐码</view>
     <view wx:elif="{{menu && closed}}" class="notice">该餐次已过订餐截止时间，可切换其他日期或餐次</view>
     <view wx:elif="{{menu && soldOut}}" class="notice notice-warn">该餐次名额已订满，下次早点来</view>
 
@@ -66,9 +65,11 @@
           <view class="dish-main">
             <view class="skeleton dish-thumb-skeleton"></view>
             <view class="dish-info">
-              <view class="skeleton sk-line sk-w50"></view>
-              <view class="skeleton sk-line sk-w70"></view>
-              <view class="skeleton sk-line sk-w40"></view>
+              <view class="dish-info-main">
+                <view class="skeleton sk-line sk-w50"></view>
+                <view class="skeleton sk-line sk-w70"></view>
+                <view class="skeleton sk-line sk-w40"></view>
+              </view>
             </view>
             <view class="skeleton sk-circle"></view>
           </view>
@@ -81,14 +82,23 @@
       <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
       <view class="empty-title">菜单没加载出来</view>
       <view class="empty-desc">{{error}}</view>
-      <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+      <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
     </view>
 
     <!-- 未发布菜谱 -->
     <view wx:elif="{{!menu}}" class="empty">
       <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
       <view class="empty-title">该餐次暂未发布菜谱</view>
-      <view class="empty-desc">食堂发布后会出现在这里，也可以先看看其他餐次</view>
+      <view class="empty-desc">食堂发布后会出现在这里，也可以先看看其他可订餐次</view>
+      <view class="empty-actions">
+        <view wx:if="{{nextOption}}" class="btn btn-sm" bindtap="onGoNextOption" hover-class="tap-press">{{nextOption.text}}</view>
+        <view
+          class="btn btn-sm {{nextOption ? 'btn-ghost' : ''}}"
+          bindtap="onToggleDatePicker"
+          hover-class="tap-press"
+        >切换日期</view>
+      </view>
+      <view wx:if="{{!hasOpenToday}}" class="empty-foot">{{nextOption ? '当天暂无可预订餐次，可切换到其他日期' : '当天暂无可预订餐次，切换其他日期看看'}}</view>
     </view>
 
     <!-- 菜品列表 -->
@@ -112,31 +122,37 @@
               />
             </view>
 
-            <view class="dish-info" data-id="{{item.id}}" bindtap="onToggleDetail">
-              <view class="dish-name-row">
-                <text class="dish-name">{{item.name}}</text>
-                <text wx:if="{{item.conflict}}" class="tag tag-danger">含你的过敏原</text>
+            <view class="dish-info" data-id="{{item.id}}" bindtap="onToggleDetail" hover-class="tap-press">
+              <view class="dish-info-main">
+                <view class="dish-name-row">
+                  <text class="dish-name">{{item.name}}</text>
+                  <text wx:if="{{item.conflict}}" class="tag tag-danger">含你的过敏原</text>
+                </view>
+                <view class="dish-meta">{{item.portion}}</view>
+                <view class="dish-meta dish-kcal">{{item.kcal}} kcal</view>
+                <view wx:if="{{item.allergens.length}}" class="dish-allergen">含{{item.allergenText}}</view>
               </view>
-              <view class="dish-meta">{{item.portion}} · {{item.kcal}} kcal</view>
-              <view wx:if="{{item.allergens.length}}" class="dish-allergen">含{{item.allergenText}}</view>
+              <view class="dish-arrow {{item.expanded ? 'up' : ''}}"></view>
             </view>
 
             <view class="dish-action">
               <block wx:if="{{canOrder}}">
                 <view
                   wx:if="{{item.qty > 0}}"
-                  class="qty-btn qty-minus"
+                  class="qty-hit"
                   data-id="{{item.id}}"
                   data-delta="-1"
                   catchtap="onStep"
-                ><text class="qty-sign">−</text></view>
+                  hover-class="tap-press"
+                ><view class="qty-btn qty-minus"><text class="qty-sign">−</text></view></view>
                 <text wx:if="{{item.qty > 0}}" class="qty-num">{{item.qty}}</text>
                 <view
-                  class="qty-btn qty-plus {{item.qty >= 3 ? 'disabled' : ''}}"
+                  class="qty-hit"
                   data-id="{{item.id}}"
                   data-delta="1"
                   catchtap="onStep"
-                ><text class="qty-sign">+</text></view>
+                  hover-class="tap-press"
+                ><view class="qty-btn qty-plus {{item.qty >= 3 ? 'disabled' : ''}}"><text class="qty-sign">+</text></view></view>
               </block>
               <text wx:elif="{{reserved}}" class="dish-state">已预订</text>
               <text wx:else class="dish-state">{{closed ? '已截止' : '已订满'}}</text>
@@ -166,7 +182,6 @@
             <view class="detail-foot">
               <text class="muted-sm">{{item.category}} · 每份估算值</text>
               <text wx:if="{{item.ratingCount}}" class="detail-rating">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
-              <text wx:else class="muted-sm">暂无评价</text>
             </view>
           </view>
         </view>
@@ -177,7 +192,7 @@
   </view>
 
   <!-- 底部固定结算栏（位于原生 tabBar 上方） -->
-  <view class="checkout-bar {{selectedCount ? 'on' : ''}}" wx:if="{{!loading}}">
+  <view class="checkout-bar {{selectedCount ? 'on' : ''}}" wx:if="{{!loading && !error && menu}}">
     <view class="checkout-info">
       <block wx:if="{{selectedCount}}">
         <view class="checkout-line">
@@ -188,9 +203,9 @@
       </block>
       <block wx:else>
         <view class="checkout-empty">{{reserved ? '本餐已预订' : (closed ? '本餐已截止' : (soldOut ? '本餐已订满' : '还没有选菜'))}}</view>
-        <view class="checkout-sub">{{reserved ? '可在订单页查看取餐码' : '点右侧加号挑选本餐菜品'}}</view>
+        <view class="checkout-sub">{{reserved ? '点右侧按钮查看取餐码' : '点右侧加号挑选本餐菜品'}}</view>
       </block>
     </view>
-    <view class="checkout-btn {{checkoutDisabled ? 'disabled' : ''}}" bindtap="onCheckout">{{checkoutText}}</view>
+    <view class="checkout-btn {{checkoutDisabled ? 'disabled' : ''}}" bindtap="onCheckout" hover-class="tap-press">{{checkoutText}}</view>
   </view>
 </view>

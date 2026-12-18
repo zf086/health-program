@@ -3,7 +3,7 @@ const dishUtil = require('../../utils/dish.js')
 
 const FILTERS = [
   { key: 'all', label: '全部' },
-  { key: 'noImage', label: '未配图' },
+  { key: 'noImage', label: '待补实拍' },
   { key: 'disabled', label: '已停用' }
 ]
 
@@ -40,6 +40,7 @@ Page({
           all: dishes,
           counts: {
             total: dishes.length,
+            // 待补实拍：尚未上传真实菜品照片的菜品（hasImage 仍只表示是否上传过实拍图）
             noImage: dishes.filter(function (d) {
               return !d.hasImage
             }).length,
@@ -93,6 +94,10 @@ Page({
 
   onPickFilter(e) {
     this.setData({ filter: e.currentTarget.dataset.key }, this.applyFilter.bind(this))
+  },
+
+  onResetFilter() {
+    this.setData({ keyword: '', filter: 'all' }, this.applyFilter.bind(this))
   },
 
   onAdd() {

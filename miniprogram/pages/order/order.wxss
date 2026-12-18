@@ -1,12 +1,12 @@
 /* 订单确认页：醒目能量数字 + 四项营养素横排 + 过敏原提醒 + 底部提交栏 */
 
 .confirm-page {
-  padding-bottom: 220rpx;
+  padding-bottom: calc(280rpx + env(safe-area-inset-bottom));
 }
 
 .confirm-head {
   margin-bottom: 24rpx;
-  padding: 36rpx 36rpx 32rpx;
+  padding: 32rpx 34rpx 30rpx;
   background-color: var(--brand-soft);
   border-radius: 36rpx;
 }
@@ -19,8 +19,8 @@
 }
 
 .confirm-title {
-  margin-top: 12rpx;
-  font-size: 54rpx;
+  margin-top: 10rpx;
+  font-size: 48rpx;
   font-weight: 700;
   line-height: 1.25;
   letter-spacing: 2rpx;
@@ -28,9 +28,34 @@
 }
 
 .confirm-sub {
-  margin-top: 12rpx;
+  margin-top: 10rpx;
   font-size: 24rpx;
   color: var(--text-2);
+}
+
+.section-action {
+  display: inline-flex;
+  align-items: center;
+  min-height: 88rpx;
+  margin: -24rpx -8rpx -24rpx 0;
+  padding: 0 8rpx;
+  font-size: 26rpx;
+  font-weight: 500;
+  color: var(--brand);
+}
+
+.section-action-arrow {
+  margin-left: 6rpx;
+  font-size: 30rpx;
+  line-height: 1;
+}
+
+.link-hit {
+  display: inline-flex;
+  align-items: center;
+  min-height: 88rpx;
+  margin: -28rpx -8rpx -28rpx 0;
+  padding: 0 8rpx;
 }
 
 .confirm-status {
@@ -98,7 +123,7 @@
 
 .item-meta {
   margin-top: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 
@@ -124,7 +149,7 @@
 
 .item-kcal-unit {
   margin-left: 3rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 400;
   color: var(--text-2);
 }
@@ -142,16 +167,16 @@
 .energy-row {
   display: flex;
   align-items: baseline;
-  margin-top: 8rpx;
+  margin-top: 6rpx;
 }
 
 .energy-num {
   font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
-  font-size: 80rpx;
+  font-size: 88rpx;
   font-weight: 700;
-  line-height: 1.05;
+  line-height: 1.02;
   letter-spacing: -2rpx;
-  color: var(--text);
+  color: var(--brand-deep);
 }
 
 .energy-unit {
@@ -162,8 +187,8 @@
 
 .energy-sub {
   margin-top: 8rpx;
-  font-size: 22rpx;
-  color: var(--text-3);
+  font-size: 24rpx;
+  color: var(--text-2);
 }
 
 .macro-grid {
@@ -190,21 +215,21 @@
 
 .macro-unit {
   margin-left: 2rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 400;
   color: var(--text-2);
 }
 
 .macro-label {
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 
 .macro-note {
   margin-top: 4rpx;
-  font-size: 20rpx;
-  color: var(--text-3);
+  font-size: 24rpx;
+  color: var(--text-2);
 }
 
 .macro-note.high {

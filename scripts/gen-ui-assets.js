@@ -511,8 +511,20 @@ function heroSvg() {
   function bird(x, y, s) {
     return stroke('M' + (x - s) + ' ' + y + ' q' + s * 0.5 + ' -' + s * 0.75 + ' ' + s + ' 0 q' + s * 0.5 + ' -' + s * 0.75 + ' ' + s + ' 0', '#2F5D4A', 4.5)
   }
+  const defs =
+    '<defs>' +
+    '<linearGradient id="heroFade" x1="0" y1="0" x2="1" y2="0">' +
+    '<stop offset="0" stop-color="#FFFFFF" stop-opacity="0"/>' +
+    '<stop offset="0.24" stop-color="#FFFFFF" stop-opacity="1"/>' +
+    '</linearGradient>' +
+    '<mask id="heroMask" maskUnits="userSpaceOnUse" x="0" y="0" width="720" height="540">' +
+    '<rect x="0" y="0" width="720" height="540" fill="url(#heroFade)"/>' +
+    '</mask>' +
+    '</defs>'
   return (
     '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="540" viewBox="0 0 720 540">' +
+    defs +
+    '<g mask="url(#heroMask)">' +
     // 太阳与光晕
     circle(560, 112, 66, C.orange, 'opacity="0.16"') +
     circle(560, 112, 42, C.orange) +
@@ -544,6 +556,7 @@ function heroSvg() {
     // 前景深色带
     svgPath('M0 512 Q170 478 350 504 T720 494 L720 540 L0 540 Z', C.brand) +
     circle(196, 522, 10, '#0B4A38') + circle(220, 528, 7, '#0B4A38') + circle(524, 520, 9, '#0B4A38') + circle(548, 526, 6, '#0B4A38') +
+    '</g>' +
     '</svg>'
   )
 }
@@ -627,7 +640,9 @@ function main() {
   jobs.push({ out: path.join(IMG, 'icons', 'leaf-white.png'), w: 96, h: 96, svg: leafSvg('#FFFEFA', true) })
 
   let done = 0
+  const only = process.argv[2] || ''
   jobs.forEach(function (job) {
+    if (only && job.out.indexOf(only) < 0) return
     fs.mkdirSync(path.dirname(job.out), { recursive: true })
     const htmlPath = path.join(RENDER_DIR, path.basename(job.out, '.png') + '.html')
     fs.writeFileSync(htmlPath, htmlFor(job.svg, job.w, job.h), 'utf8')

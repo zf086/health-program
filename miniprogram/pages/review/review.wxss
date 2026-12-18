@@ -46,12 +46,20 @@
 .stars {
   display: flex;
   align-items: center;
-  margin-top: 22rpx;
+  margin: 14rpx -14rpx 0;
+}
+
+.star-hit {
+  width: 88rpx;
+  height: 88rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity 0.18s ease;
 }
 
 .star {
-  margin-right: 18rpx;
-  font-size: 68rpx;
+  font-size: 64rpx;
   line-height: 1;
   color: var(--line);
 }
@@ -61,7 +69,7 @@
 }
 
 .rating-text {
-  margin-top: 10rpx;
+  margin-top: 4rpx;
   font-size: 26rpx;
   font-weight: 600;
   color: var(--accent-deep);
@@ -75,7 +83,7 @@
 }
 
 .tag-row .chip {
-  margin-bottom: 16rpx;
+  margin-bottom: 20rpx;
 }
 
 .chip.selected {
@@ -101,7 +109,7 @@
 }
 
 .chip.negative.selected {
-  background-color: var(--accent);
+  background-color: var(--accent-deep);
   color: #FFFEFA;
   font-weight: 500;
 }

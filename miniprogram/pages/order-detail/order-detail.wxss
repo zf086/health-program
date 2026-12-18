@@ -50,7 +50,7 @@
 
 .voucher-code-label {
   margin-top: 22rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
   letter-spacing: 2rpx;
 }
@@ -99,7 +99,7 @@
   border-top: 1rpx dashed var(--line);
 }
 
-/* 取餐二维码：21×21 模块，每格 22rpx，外层白底充当静区 */
+/* 取餐二维码：21×21 模块，每格 20rpx；四周保留 80rpx（4 个模块）完整白色静区，不做圆角裁剪或遮挡 */
 .qr-wrap {
   display: flex;
   justify-content: center;
@@ -108,18 +108,18 @@
 .qr {
   display: flex;
   flex-wrap: wrap;
-  width: 462rpx;
-  height: 462rpx;
+  width: 420rpx;
+  height: 420rpx;
   box-sizing: content-box;
-  padding: 26rpx;
+  padding: 80rpx;
   background-color: #FFFFFF;
-  border: 1rpx solid var(--line-soft);
-  border-radius: 28rpx;
+  border: none;
+  border-radius: 0;
 }
 
 .qr-cell {
-  width: 22rpx;
-  height: 22rpx;
+  width: 20rpx;
+  height: 20rpx;
   background-color: #FFFFFF;
 }
 
@@ -128,10 +128,10 @@
 }
 
 .voucher-tip {
-  margin-top: 24rpx;
-  font-size: 22rpx;
+  margin-top: 20rpx;
+  font-size: 24rpx;
   line-height: 1.6;
-  color: var(--text-3);
+  color: var(--text-2);
 }
 
 /* ---------------- 状态卡 ---------------- */
@@ -143,6 +143,20 @@
   text-align: center;
   background-color: var(--surface);
   border: 1rpx solid rgba(29, 49, 43, 0.05);
+}
+
+.status-card.done {
+  background-color: var(--brand-soft);
+  border-color: rgba(17, 101, 80, 0.08);
+}
+
+.status-card.done .status-mark {
+  background-color: var(--brand);
+  color: #FFFEFA;
+}
+
+.status-card.cancelled {
+  background-color: var(--surface);
 }
 
 .status-mark {
@@ -176,6 +190,10 @@
   margin-top: 12rpx;
   font-size: 24rpx;
   line-height: 1.6;
+  color: var(--text-2);
+}
+
+.status-card.cancelled .status-title {
   color: var(--text-2);
 }
 
@@ -256,7 +274,7 @@
 
 .line-total-unit {
   margin-left: 6rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   font-weight: 400;
   color: var(--text-2);
 }
@@ -286,14 +304,14 @@
 
 .macro-unit {
   margin-left: 2rpx;
-  font-size: 20rpx;
+  font-size: 22rpx;
   font-weight: 400;
   color: var(--text-2);
 }
 
 .macro-label {
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 
@@ -338,7 +356,16 @@
 }
 
 .cancel-link {
-  padding: 16rpx 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 240rpx;
+  min-height: 88rpx;
+  padding: 0 40rpx;
   font-size: 26rpx;
   color: var(--text-2);
+}
+
+.cancel-link.disabled {
+  opacity: 0.45;
 }

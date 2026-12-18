@@ -10,7 +10,10 @@ Page({
       completedOrders: 0,
       pendingOrders: 0,
       cancelledOrders: 0,
-      verifyRate: 0
+      verifyRate: 0,
+      verifyRateText: '—',
+      rateAvailable: false,
+      rateNote: ''
     },
     menus: [],
     review: null,
@@ -46,24 +49,38 @@ Page({
           const maxQty = counts.reduce(function (max, d) {
             return Math.max(max, Number(d.qty) || 0)
           }, 0)
+          const active = Number(menu.reservedCount) || 0
           return Object.assign({}, menu, {
             dishTotal: dishTotal,
-            dishCounts: counts.map(function (d) {
+            verifyRateText: active
+              ? Math.round(((Number(menu.completedCount) || 0) / active) * 100) + '%'
+              : '—',
+            dishCounts: counts.map(function (d, index) {
               return Object.assign({}, d, {
+                rank: index + 1,
                 barPercent: maxQty ? Math.max(8, Math.round(((Number(d.qty) || 0) / maxQty) * 100)) : 0
               })
             })
           })
         })
 
+        const activeOrders = Number(summary.reserved) || 0
+        const completedOrders = Number(summary.completed) || 0
+        const pendingOrders = Number(summary.pending) || 0
+        const rateAvailable = activeOrders > 0
+        const verifyRate = rateAvailable ? Math.round((completedOrders / activeOrders) * 100) : 0
+
         self.setData({
           kpi: {
-            activeOrders: Number(summary.reserved) || 0,
+            activeOrders: activeOrders,
             dishQty: dishQty,
-            completedOrders: Number(summary.completed) || 0,
-            pendingOrders: Number(summary.pending) || 0,
+            completedOrders: completedOrders,
+            pendingOrders: pendingOrders,
             cancelledOrders: Number(summary.cancelled) || 0,
-            verifyRate: Number(summary.verifyRate) || 0
+            verifyRate: verifyRate,
+            verifyRateText: rateAvailable ? verifyRate + '%' : '—',
+            rateAvailable: rateAvailable,
+            rateNote: rateAvailable ? '已核销订单数 ÷ 有效预订订单数' : '暂无有效预订订单，暂不计算核销率'
           },
           menus: menus
         })
@@ -84,6 +101,10 @@ Page({
 
   onDateChange(e) {
     this.setData({ date: e.detail.value }, this.load.bind(this))
+  },
+
+  onGoPublish() {
+    wx.navigateTo({ url: '/pages/admin-publish/admin-publish' })
   },
 
   onRetry() {

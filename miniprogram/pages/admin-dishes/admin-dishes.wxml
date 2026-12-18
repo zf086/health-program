@@ -1,18 +1,34 @@
 <view class="page admin-page">
-  <view wx:if="{{loading}}" class="loading">正在加载菜品库…</view>
+  <!-- 首次加载骨架屏 -->
+  <block wx:if="{{loading}}">
+    <view class="admin-head">
+      <view class="skeleton sk-line sk-title"></view>
+      <view class="skeleton sk-line sk-w70"></view>
+    </view>
+    <view class="skeleton sk-strip"></view>
+    <view class="skeleton sk-search"></view>
+    <view class="list-panel">
+      <view class="sk-dish-row" wx:for="{{[1, 2, 3, 4]}}" wx:key="*this">
+        <view class="skeleton sk-thumb"></view>
+        <view class="grow">
+          <view class="skeleton sk-line sk-w40"></view>
+          <view class="skeleton sk-line sk-w70"></view>
+        </view>
+      </view>
+    </view>
+  </block>
 
   <view wx:elif="{{error}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">无法访问菜品库</view>
     <view class="empty-desc">{{error}}</view>
-    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
   </view>
 
   <block wx:else>
     <view class="admin-head">
-      <view class="admin-eyebrow">食堂管理</view>
       <view class="admin-title serif">菜品库</view>
-      <view class="admin-desc">菜品信息在这里维护一次，发布菜谱时直接选用；停用而非删除，历史订单不受影响。</view>
+      <view class="admin-desc">停用而非删除，历史订单不受影响；上传实拍图后将优先展示。</view>
     </view>
 
     <view class="stats-strip">
@@ -22,13 +38,13 @@
       </view>
       <view class="stat-cell sep">
         <view class="stat-num">{{counts.noImage}}</view>
-        <view class="stat-label">未配图</view>
+        <view class="stat-label">待补实拍</view>
       </view>
       <view class="stat-cell sep">
         <view class="stat-num">{{counts.disabled}}</view>
         <view class="stat-label">已停用</view>
       </view>
-      <view class="add-btn" bindtap="onAdd">+ 新增</view>
+      <view class="add-btn" bindtap="onAdd" hover-class="tap-press">+ 新增</view>
     </view>
 
     <view class="toolbar">
@@ -49,17 +65,26 @@
         wx:key="key"
         data-key="{{item.key}}"
         bindtap="onPickFilter"
+        hover-class="tap-press"
       >{{item.label}}</view>
     </view>
 
     <view wx:if="{{!dishes.length}}" class="empty">
-      <view class="empty-title">没有符合条件的菜品</view>
-      <view class="empty-desc">换个关键词或筛选条件试试</view>
+      <block wx:if="{{!counts.total}}">
+        <view class="empty-title">菜品库暂时为空</view>
+        <view class="empty-desc">点击上方「+ 新增」添加第一道菜品</view>
+        <view class="empty-actions"><view class="btn btn-sm" bindtap="onAdd" hover-class="tap-press">新增菜品</view></view>
+      </block>
+      <block wx:else>
+        <view class="empty-title">没有符合条件的菜品</view>
+        <view class="empty-desc">换个关键词或筛选条件试试</view>
+        <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onResetFilter" hover-class="tap-press">查看全部菜品</view></view>
+      </block>
     </view>
 
     <view wx:else class="list-panel">
       <view class="dish-row" wx:for="{{dishes}}" wx:key="id">
-        <view class="dish-main" data-id="{{item.id}}" bindtap="onEdit">
+        <view class="dish-main" data-id="{{item.id}}" bindtap="onEdit" hover-class="tap-press">
           <view class="dish-thumb">
             <image
               class="dish-thumb-img"
@@ -77,16 +102,14 @@
               <text class="tag {{item.imageKind === 'photo' ? '' : 'tag-line'}}">{{item.imageKindLabel}}</text>
             </view>
             <view class="dish-meta">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
-            <view class="dish-meta">
-              <text wx:if="{{item.ratingCount}}">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
-              <text wx:else>暂无评价</text>
-            </view>
+            <view wx:if="{{item.ratingCount}}" class="dish-meta dish-rating">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</view>
           </view>
         </view>
         <view
           class="toggle {{item.enabled === false ? 'off' : 'on'}}"
           data-id="{{item.id}}"
           catchtap="onToggle"
+          hover-class="tap-press"
         >{{item.enabled === false ? '启用' : '停用'}}</view>
       </view>
     </view>

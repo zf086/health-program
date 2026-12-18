@@ -5,46 +5,48 @@
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">订单信息没加载出来</view>
     <view class="empty-desc">{{error}}</view>
-    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
   </view>
 
   <view wx:elif="{{missing}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">该餐次暂未开放订餐</view>
     <view class="empty-desc">可能菜谱已下架或尚未发布，回食堂看看其他餐次吧</view>
-    <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen">回食堂选餐</view></view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen" hover-class="tap-press">回食堂选餐</view></view>
   </view>
 
   <block wx:else>
-    <!-- 抬头 -->
+    <!-- 抬头：导航栏已显示「核对订单」，这里只展示日期、餐次与截止时间 -->
     <view class="confirm-head">
-      <view class="confirm-date">{{dateText}} · {{mealLabel}}</view>
-      <view class="confirm-title serif">核对订单</view>
-      <view class="confirm-sub">订餐截止 {{deadline}} · <text class="confirm-status">{{statusText}}</text></view>
+      <view class="confirm-date">订餐截止 {{deadline}} · <text class="confirm-status">{{statusText}}</text></view>
+      <view class="confirm-title serif">{{dateText}} · {{mealLabel}}</view>
+      <view class="confirm-sub">核对已选菜品与本餐营养估算</view>
     </view>
 
     <!-- 状态提示 -->
-    <view wx:if="{{myOrder}}" class="notice notice-ok notice-row">
-      <text>你已预订该餐次，无需重复下单</text>
-      <text class="link" bindtap="onViewOrder">查看取餐码</text>
-    </view>
+    <view wx:if="{{myOrder}}" class="notice notice-ok">你已预订该餐次，无需重复下单，可在下方查看取餐码</view>
     <view wx:elif="{{menu.closed}}" class="notice">该餐次已过订餐截止时间，可回食堂切换其他餐次</view>
     <view wx:elif="{{menu.soldOut}}" class="notice notice-warn">该餐次名额已订满</view>
     <view wx:if="{{!loggedIn}}" class="notice notice-row">
       <text>登录后才能提交订单，已选菜品会为你保留</text>
-      <text class="link" bindtap="onGoLogin">去登录</text>
+      <text class="link link-hit" bindtap="onGoLogin" hover-class="tap-press">去登录</text>
     </view>
 
     <!-- 已选菜品 -->
     <view class="section-head">
       <view class="section-title">已选菜品</view>
-      <view wx:if="{{!myOrder}}" class="section-sub link" bindtap="onBackToCanteen">返回修改</view>
+      <view
+        wx:if="{{!myOrder && items.length}}"
+        class="section-action"
+        bindtap="onEditItems"
+        hover-class="tap-press"
+      >修改菜品 <text class="section-action-arrow">›</text></view>
     </view>
 
     <view wx:if="{{!items.length}}" class="card empty-card">
       <view class="empty-title">还没有选菜</view>
       <view class="empty-desc">回食堂首页，点菜品右侧的加号挑选本餐</view>
-      <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen">去食堂选菜</view></view>
+      <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen" hover-class="tap-press">去食堂选菜</view></view>
     </view>
 
     <view wx:else class="card item-card">
@@ -89,13 +91,13 @@
       <view wx:if="{{compare.length}}" class="macro-grid">
         <view class="macro-cell {{index > 0 ? 'sep' : ''}}" wx:for="{{compare}}" wx:key="key">
           <view class="macro-val">{{item.valueText}}<text class="macro-unit">{{item.unit}}</text></view>
-          <view class="macro-label">{{item.label}}</view>
+          <view class="macro-label">{{item.label}}{{item.isSodium ? '（上限）' : ''}}</view>
           <view class="macro-note {{item.high ? 'high' : ''}}">{{item.note}}</view>
         </view>
       </view>
 
       <view wx:if="{{targets}}" class="muted tip">参考量为个人档案估算的每日推荐摄入，本餐只占全天的一部分。</view>
-      <view wx:else class="muted tip">完善个人档案后，可对比每日推荐摄入量。<text class="link" bindtap="onGoProfile">去完善</text></view>
+      <view wx:else class="muted tip">完善个人档案后，可对比每日推荐摄入量。<text class="link link-hit" bindtap="onGoProfile" hover-class="tap-press">去完善</text></view>
     </view>
 
     <!-- 过敏原提醒 -->
@@ -109,8 +111,8 @@
 
   <!-- 底部提交栏 -->
   <view wx:if="{{!loading && !error && !missing}}" class="submit-bar">
-    <view wx:if="{{myOrder}}" class="btn" bindtap="onViewOrder">查看取餐码</view>
+    <view wx:if="{{myOrder}}" class="btn" bindtap="onViewOrder" hover-class="tap-press">查看取餐码</view>
     <view wx:elif="{{submitting}}" class="btn disabled">提交中…</view>
-    <view wx:else class="btn {{canSubmit ? '' : 'disabled'}}" bindtap="onSubmit">{{submitText}}</view>
+    <view wx:else class="btn {{canSubmit ? '' : 'disabled'}}" bindtap="onSubmit" hover-class="tap-press">{{submitText}}</view>
   </view>
 </view>

@@ -1,27 +1,46 @@
 <view class="page stats-page">
-  <view wx:if="{{loading}}" class="loading">正在整理营养记录…</view>
+  <!-- 首次加载骨架屏 -->
+  <block wx:if="{{loading}}">
+    <view class="stats-head">
+      <view class="skeleton sk-line sk-w30"></view>
+      <view class="skeleton sk-line sk-title"></view>
+    </view>
+    <view class="skeleton sk-hero"></view>
+    <view class="section-head">
+      <view class="skeleton sk-line sk-w25"></view>
+    </view>
+    <view class="card">
+      <view class="sk-row" wx:for="{{[1, 2, 3, 4]}}" wx:key="*this">
+        <view class="skeleton sk-line sk-w20"></view>
+        <view class="skeleton sk-line sk-w25"></view>
+        <view class="skeleton sk-bar"></view>
+      </view>
+    </view>
+    <view class="skeleton sk-chart"></view>
+  </block>
 
   <view wx:elif="{{error}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">营养记录没加载出来</view>
     <view class="empty-desc">{{error}}</view>
-    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
   </view>
 
   <view wx:elif="{{!loggedIn}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">登录后查看营养记录</view>
     <view class="empty-desc">食堂已核销订单的能量与营养素会自动汇总到这里</view>
-    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin">去登录</view></view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin" hover-class="tap-press">去登录</view></view>
   </view>
 
   <block wx:else>
+    <!-- 第一部分：今日食堂营养记录 -->
     <view class="stats-head">
       <view class="stats-eyebrow">今日食堂营养记录</view>
       <view class="stats-date serif">{{dateLabel}}</view>
     </view>
 
-    <!-- 今日能量总览 -->
+    <!-- 第二部分：今日能量与每日参考占比 -->
     <view class="hero-card {{hasToday ? '' : 'quiet'}}">
       <view class="hero-top">
         <text class="hero-label">已核销订单</text>
@@ -33,15 +52,18 @@
           <text class="hero-num">{{today.kcal}}</text>
           <text class="hero-unit">kcal</text>
         </view>
-        <view class="hero-caption">今日食堂摄入估算能量</view>
-        <view class="progress hero-progress">
-          <view class="progress-bar {{energyHigh ? 'accent' : ''}}" style="width: {{energyBarPercent}}%;"></view>
-        </view>
-        <view class="hero-progress-row">
-          <text>占每日参考量 {{energyPercent}}%</text>
-          <text>每日参考 {{targets.kcal}} kcal</text>
-        </view>
-        <view wx:if="{{energyHigh}}" class="notice notice-warn">今日食堂摄入已超过个人档案估算的每日参考量，晚餐可适当清淡一些。</view>
+        <view class="hero-caption">今日食堂已核销订单估算能量</view>
+        <block wx:if="{{targetsReady}}">
+          <view class="progress hero-progress">
+            <view class="progress-bar {{energyHigh ? 'accent' : ''}}" style="width: {{energyBarPercent}}%;"></view>
+          </view>
+          <view class="hero-progress-row">
+            <text>占每日参考量 {{energyPercent}}%</text>
+            <text>每日参考 {{targets.kcal}} kcal</text>
+          </view>
+          <view wx:if="{{energyHigh}}" class="notice notice-warn">今日食堂已核销记录的能量估算已超过每日参考量，可结合后续餐次自行调整。</view>
+        </block>
+        <view wx:else class="notice">个人档案信息不完整，暂无法计算与每日参考量的占比。</view>
       </block>
 
       <block wx:else>
@@ -57,20 +79,20 @@
       </view>
     </view>
 
-    <!-- 四项营养素 -->
-    <block wx:if="{{hasToday}}">
+    <!-- 第三部分：四项营养素 -->
+    <block wx:if="{{hasToday && compare.length}}">
       <view class="section-head">
         <view class="section-title">今日营养素</view>
-        <view class="section-sub">对比每日参考量</view>
+        <view class="section-sub">占每日参考量比例</view>
       </view>
-      <view class="card">
+      <view class="card nutrient-card">
         <view class="nutrient" wx:for="{{compare}}" wx:key="key">
           <view class="nutrient-top">
-            <text class="nutrient-label">{{item.label}}</text>
+            <text class="nutrient-label">{{item.label}}{{item.isSodium ? '（上限）' : ''}}</text>
             <view class="nutrient-value">
               <text class="nutrient-now">{{item.valueText}}</text>
               <text class="nutrient-unit">{{item.unit}}</text>
-              <text class="nutrient-target">/ {{item.targetText}} {{item.unit}}</text>
+              <text class="nutrient-target">{{item.isSodium ? '上限' : '/ 全天'}} {{item.targetText}} {{item.unit}}</text>
             </view>
           </view>
           <view class="progress">
@@ -78,32 +100,32 @@
           </view>
           <view class="nutrient-foot {{item.high ? 'high' : ''}}">{{item.note}}</view>
         </view>
-        <view class="notice">只统计食堂已核销订单。单餐与全天参考值对比仅作比例参考，不代表全天实际摄入，也不构成医疗建议。</view>
       </view>
     </block>
 
     <view wx:else class="card no-data-card">
-      <view class="empty-title">还没有可评估的营养素数据</view>
-      <view class="empty-desc">核销后这里会展示蛋白质、脂肪、碳水与钠的摄入量，并与每日参考量对比。</view>
+      <view class="empty-title">{{hasToday ? '个人档案信息不完整' : '还没有可评估的营养素数据'}}</view>
+      <view class="empty-desc">{{hasToday ? '补全年龄、身高、体重后，可查看四项营养素与每日参考量的比例。' : '核销后这里会展示蛋白质、脂肪、碳水与钠的食堂摄入估算值，并与每日参考量对照。'}}</view>
     </view>
 
-    <!-- 近 7 天趋势 -->
+    <!-- 第四部分：近 7 天能量趋势 -->
     <view class="section-head">
       <view class="section-title">近 7 天能量摄入</view>
-      <view class="section-sub">单位 kcal</view>
+      <view class="section-sub">单位 kcal · 仅食堂已核销</view>
     </view>
-    <view class="card">
+    <view class="card chart-card">
       <view class="chart">
         <view class="bar-wrap" wx:for="{{days}}" wx:key="date">
-          <view class="bar-value {{item.kcal ? '' : 'zero'}}">{{item.kcal}}</view>
-          <view class="bar {{item.isToday ? 'today' : ''}} {{item.kcal ? '' : 'zero'}}" style="height: {{item.barHeight}}rpx;"></view>
+          <view class="bar-value {{item.kcal ? '' : 'zero'}}">{{item.valueText}}</view>
+          <view wx:if="{{item.kcal}}" class="bar {{item.isToday ? 'today' : ''}}" style="height: {{item.barHeight}}rpx;"></view>
+          <view wx:else class="bar-empty"></view>
           <view class="bar-label {{item.isToday ? 'today' : ''}}">{{item.label}}</view>
         </view>
       </view>
-      <view class="muted tip">柱高按近 7 天最大值与每日参考值（{{targets.kcal}} kcal）中的较大者归一化。</view>
+      <view class="muted tip">{{chartTip}}</view>
     </view>
 
-    <!-- 供能比 -->
+    <!-- 第五部分：三大营养素供能比 -->
     <view class="section-head">
       <view class="section-title">今日三大营养素供能比</view>
       <view class="section-sub">推荐 15% / 25% / 60%</view>
@@ -136,15 +158,23 @@
           </view>
         </view>
       </block>
-      <view wx:else class="muted">今日暂无已核销订单，核销后自动计算供能比。</view>
-      <view class="notice">统计口径：仅计入已核销订单；营养值为估算值，仅作参考值对比，不构成任何医疗建议。</view>
+      <view wx:else class="muted ratio-empty">今日暂无已核销订单，核销后自动计算供能比。</view>
     </view>
 
-    <!-- 参考值来源 -->
+    <!-- 第六部分：参考量来源与统计说明 -->
+    <view class="section-head">
+      <view class="section-title">参考量来源与统计说明</view>
+    </view>
     <view class="source-card">
-      <view class="source-title">参考值来源</view>
+      <view class="source-title">参考量来源</view>
       <view class="source-text">{{profileText}}</view>
-      <view class="source-link" bindtap="onGoProfile">{{profileComplete ? '查看个人档案' : '去完善个人档案'}} ›</view>
+      <view class="source-link" bindtap="onGoProfile" hover-class="tap-press">查看个人档案 ›</view>
+
+      <view class="source-divider"></view>
+
+      <view class="source-title">统计说明</view>
+      <view class="source-text">营养数据依据已核销食堂订单估算，未包含其他饮食，仅供日常膳食参考。</view>
+      <view class="source-text">已预订未核销订单不计入统计；营养数值按《中国食物成分表》折算为估算值，不构成医疗建议。</view>
     </view>
   </block>
 </view>

@@ -35,13 +35,16 @@
         <view class="card-title">本餐整体满意度</view>
         <view class="card-sub">点击星星评分，第一印象最准</view>
         <view class="stars">
-          <text
-            class="star {{item.active ? 'active' : ''}}"
+          <view
+            class="star-hit"
             wx:for="{{stars}}"
             wx:key="value"
             data-value="{{item.value}}"
             bindtap="onPickStar"
-          >★</text>
+            hover-class="tap-press"
+          >
+            <text class="star {{item.active ? 'active' : ''}}">★</text>
+          </view>
         </view>
         <view class="rating-text">{{ratingText || '点击星星评分'}}</view>
       </view>
@@ -56,6 +59,7 @@
             wx:key="name"
             data-name="{{item.name}}"
             bindtap="onToggleTag"
+            hover-class="tap-press"
           >{{item.name}}</text>
         </view>
       </view>
@@ -75,7 +79,7 @@
       </view>
 
       <view class="safe-bottom-tight">
-        <view class="btn {{!rating || submitting ? 'disabled' : ''}}" bindtap="onSubmit">
+        <view class="btn {{!rating || submitting ? 'disabled' : ''}}" bindtap="onSubmit" hover-class="tap-press">
           {{submitting ? '提交中…' : '提交评价'}}
         </view>
       </view>

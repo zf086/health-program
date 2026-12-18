@@ -101,6 +101,13 @@
   line-height: 1.6;
 }
 
+.image-error-hint {
+  margin-top: 4rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--danger);
+}
+
 .fallback-row {
   display: flex;
   align-items: center;
@@ -134,7 +141,7 @@
 
 .fallback-desc {
   margin-top: 4rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.6;
   color: var(--text-2);
 }

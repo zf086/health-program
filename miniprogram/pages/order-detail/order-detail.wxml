@@ -134,10 +134,10 @@
 
     <!-- 底部操作 -->
     <view wx:if="{{isReserved}}" class="safe-bottom-tight bottom-actions">
-      <view class="cancel-link" bindtap="onCancel">取消订单</view>
+      <view class="cancel-link {{cancelling ? 'disabled' : ''}}" bindtap="onCancel" hover-class="tap-press">{{cancelling ? '取消中…' : '取消订单'}}</view>
     </view>
     <view wx:if="{{isCompleted && !review}}" class="safe-bottom-tight">
-      <view class="btn" bindtap="onGoReview">评价本餐</view>
+      <view class="btn" bindtap="onGoReview" hover-class="tap-press">评价本餐</view>
     </view>
   </block>
 </view>

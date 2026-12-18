@@ -31,6 +31,7 @@ Page({
     fallbackPreview: '',
     fallbackLabel: '',
     fallbackIsFood: false,
+    previewBroken: false,
     loading: true,
     uploading: false,
     saving: false,
@@ -45,11 +46,15 @@ Page({
       category: form.category,
       image: ''
     })
-    this.setData({
+    const patch = {
       fallbackPreview: preview.imageSrc,
       fallbackLabel: preview.imageKindLabel,
       fallbackIsFood: preview.imageKind === 'food'
-    })
+    }
+    if (this.data.previewBroken && this.data.form.image) {
+      patch['form.imageSrc'] = preview.imageSrc
+    }
+    this.setData(patch)
   },
 
   onLoad(options) {
@@ -106,6 +111,7 @@ Page({
             return { name: name, checked: selected.indexOf(name) >= 0 }
           }),
           imageText: '',
+          previewBroken: false,
           loading: false
         })
         self.refreshFallback(form)
@@ -121,10 +127,21 @@ Page({
     const value = e.detail.value
     const patch = {}
     patch['form.' + field] = value
-    this.setData(patch)
     if (field === 'name') {
-      this.refreshFallback(Object.assign({}, this.data.form, { name: value }))
+      const preview = dishUtil.decorate({
+        id: this.data.id || '',
+        name: value,
+        category: this.data.form.category,
+        image: ''
+      })
+      patch.fallbackPreview = preview.imageSrc
+      patch.fallbackLabel = preview.imageKindLabel
+      patch.fallbackIsFood = preview.imageKind === 'food'
+      if (this.data.previewBroken && this.data.form.image) {
+        patch['form.imageSrc'] = preview.imageSrc
+      }
     }
+    this.setData(patch)
   },
 
   onCategoryChange(e) {
@@ -163,6 +180,7 @@ Page({
             self.setData({
               'form.image': res.fileID,
               'form.imageSrc': res.url || res.fileID,
+              previewBroken: false,
               imageText: imageUtil.sizeText(prepared.size),
               uploading: false
             })
@@ -176,7 +194,23 @@ Page({
   },
 
   onRemoveImage() {
-    this.setData({ 'form.image': '', 'form.imageSrc': '', imageText: '' })
+    this.setData({ 'form.image': '', 'form.imageSrc': '', previewBroken: false, imageText: '' })
+  },
+
+  /** 实拍图预览加载失败（例如临时链接已过期）：预览退回本地兜底图，但不改动已上传的图片字段 */
+  onPreviewError() {
+    const form = this.data.form
+    if (!form.image) return
+    if (this.data.previewBroken) return
+    const fallback = this.data.fallbackPreview
+    if (!fallback || form.imageSrc === fallback) return
+    this.setData({ 'form.imageSrc': fallback, previewBroken: true })
+  },
+
+  /** 兜底图本身加载失败时退回通用分类插画，避免破图或循环加载 */
+  onFallbackError() {
+    if (this.data.fallbackPreview === dishUtil.CATEGORY_ILLUSTRATION['素菜']) return
+    this.setData({ fallbackPreview: dishUtil.CATEGORY_ILLUSTRATION['素菜'] })
   },
 
   onSave() {

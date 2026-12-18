@@ -1,6 +1,5 @@
 <view class="page admin-page">
   <view class="admin-head">
-    <view class="admin-eyebrow">食堂管理</view>
     <view class="admin-title serif">备餐统计</view>
     <view class="admin-desc">区分「订单数」与「菜品份数」：一单可含多份菜品，备餐按下单份数准备。</view>
   </view>
@@ -20,41 +19,53 @@
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">统计没加载出来</view>
     <view class="empty-desc">{{error}}</view>
-    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
   </view>
 
   <block wx:else>
     <!-- 四项核心指标：订单数与菜品份数分开呈现 -->
     <view class="kpi-grid">
       <view class="kpi-card">
-        <view class="kpi-label">有效预订订单</view>
+        <view class="kpi-label">有效预订订单数</view>
         <view class="kpi-val">{{kpi.activeOrders}}<text class="kpi-unit">单</text></view>
         <view class="kpi-note">已核销 + 待取餐</view>
       </view>
       <view class="kpi-card accent">
-        <view class="kpi-label">实际菜品份数</view>
+        <view class="kpi-label">预订菜品总份数</view>
         <view class="kpi-val">{{kpi.dishQty}}<text class="kpi-unit">份</text></view>
         <view class="kpi-note">备餐依据，按订单菜品累加</view>
       </view>
       <view class="kpi-card plain">
-        <view class="kpi-label">已核销订单</view>
+        <view class="kpi-label">已核销订单数</view>
         <view class="kpi-val">{{kpi.completedOrders}}<text class="kpi-unit">单</text></view>
-        <view class="kpi-note">核销率 {{kpi.verifyRate}}%</view>
+        <view class="kpi-note">已完成取餐核销</view>
       </view>
       <view class="kpi-card plain">
-        <view class="kpi-label">待取餐订单</view>
+        <view class="kpi-label">待取餐订单数</view>
         <view class="kpi-val">{{kpi.pendingOrders}}<text class="kpi-unit">单</text></view>
-        <view class="kpi-note">已取消 {{kpi.cancelledOrders}} 单，不计入预订</view>
+        <view class="kpi-note">已取消 {{kpi.cancelledOrders}} 单，不计入有效预订</view>
       </view>
     </view>
 
-    <view class="notice">待取餐订单数可作为次日备餐与浪费评估的参考；已取消订单不计入有效预订。</view>
+    <!-- 核销率单独展示：分母为 0 时显示「—」，避免误导性比例 -->
+    <view class="rate-card">
+      <view class="rate-main">
+        <view class="rate-label">核销率</view>
+        <view class="rate-note">{{kpi.rateNote}}</view>
+      </view>
+      <view class="rate-value {{kpi.rateAvailable ? '' : 'is-empty'}}">{{kpi.verifyRateText}}</view>
+      <view wx:if="{{kpi.rateAvailable}}" class="progress rate-progress">
+        <view class="progress-bar" style="width: {{kpi.verifyRate}}%;"></view>
+      </view>
+    </view>
 
-    <!-- 职工评价 -->
+    <view class="notice">待取餐订单数仅作为未取餐风险的参考，不等同于食物浪费；已取消订单不计入有效预订。</view>
+
+    <!-- 职工评价（整单评价） -->
     <block wx:if="{{review && review.count}}">
       <view class="section-head">
         <view class="section-title">职工评价</view>
-        <view class="review-avg">★ {{review.avg}}<text class="review-avg-sub"> · {{review.count}} 条</text></view>
+        <view class="review-avg">★ {{review.avg}}<text class="review-avg-sub"> · {{review.count}} 条整单评价</text></view>
       </view>
       <view class="card">
         <view wx:if="{{review.tags.length}}" class="tag-list">
@@ -73,7 +84,7 @@
           <view wx:if="{{item.tags.length}}" class="review-tags">{{item.tags}}</view>
           <view wx:if="{{item.content}}" class="review-text">{{item.content}}</view>
         </view>
-        <view class="notice">负向标签（偏咸 / 偏油等）可直接用于下一轮配餐调整。</view>
+        <view class="notice">以上为整单评价的平均分与标签分布，不能准确归因到单道菜品；菜品级口味分析需要云端聚合能力，本轮暂不实现。</view>
       </view>
     </block>
 
@@ -81,47 +92,52 @@
     <view wx:if="{{!menus.length}}" class="empty">
       <view class="empty-title">该日期未发布菜谱</view>
       <view class="empty-desc">换一个日期看看，或先去「发布菜谱」发布当日菜单</view>
+      <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoPublish" hover-class="tap-press">去发布菜谱</view></view>
     </view>
 
     <block wx:else>
       <view class="section-head">
         <view class="section-title">分餐次明细</view>
-        <view class="section-sub">{{menus.length}} 个餐次</view>
+        <view class="section-sub">按餐次对比订单数、份数与核销率</view>
       </view>
       <view class="card menu-card" wx:for="{{menus}}" wx:key="id">
         <view class="row-between">
           <view class="menu-title serif">{{item.mealLabel}}</view>
-          <view class="muted">截止 {{item.deadline}}</view>
+          <view class="menu-head-meta">截止 {{item.deadline}} · 核销率 {{item.verifyRateText}}</view>
         </view>
 
         <view class="menu-metrics">
           <view class="metric">
-            <view class="metric-num">{{item.reservedCount}}</view>
+            <view class="metric-num">{{item.reservedCount}}<text class="metric-unit">单</text></view>
             <view class="metric-label">预订订单</view>
           </view>
           <view class="metric sep">
-            <view class="metric-num">{{item.dishTotal}}</view>
+            <view class="metric-num">{{item.dishTotal}}<text class="metric-unit">份</text></view>
             <view class="metric-label">菜品份数</view>
           </view>
           <view class="metric sep">
-            <view class="metric-num">{{item.completedCount}}</view>
+            <view class="metric-num">{{item.completedCount}}<text class="metric-unit">单</text></view>
             <view class="metric-label">已核销</view>
           </view>
           <view class="metric sep">
-            <view class="metric-num">{{item.pendingCount}}</view>
+            <view class="metric-num">{{item.pendingCount}}<text class="metric-unit">单</text></view>
             <view class="metric-label">待取餐</view>
           </view>
         </view>
 
-        <view wx:if="{{!item.dishCounts.length}}" class="notice">暂无预订</view>
+        <view wx:if="{{!item.dishCounts.length}}" class="notice">暂无预订，暂无菜品份数排行</view>
         <block wx:else>
+          <view class="rank-head">
+            <text class="rank-head-title">菜品份数排行</text>
+            <text class="rank-head-sub">按下单份数从高到低</text>
+          </view>
           <view class="dish-count" wx:for="{{item.dishCounts}}" wx:for-item="dish" wx:key="dishId">
             <view class="row-between">
-              <view class="dish-count-name">{{dish.name}}</view>
-              <view class="dish-count-meta">
-                <text wx:if="{{dish.ratingCount}}" class="dish-rating">★ {{dish.ratingAvg}}</text>
-                <text class="dish-count-qty">{{dish.qty}} 份</text>
+              <view class="dish-count-name-row">
+                <text class="rank-badge {{dish.rank <= 3 ? 'top' : ''}}">{{dish.rank}}</text>
+                <text class="dish-count-name">{{dish.name}}</text>
               </view>
+              <text class="dish-count-qty">{{dish.qty}} 份</text>
             </view>
             <view class="dish-bar">
               <view class="dish-bar-fill" style="width: {{dish.barPercent}}%;"></view>

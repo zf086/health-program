@@ -22,6 +22,119 @@
   color: var(--text-2);
 }
 
+/* 状态筛选 */
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  margin: 4rpx -8rpx 16rpx;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 72rpx;
+  margin: 0 8rpx 12rpx;
+  padding: 0 24rpx;
+  border-radius: 999rpx;
+  background-color: var(--surface);
+  border: 1rpx solid var(--line);
+  color: var(--text-2);
+  font-size: 26rpx;
+  line-height: 1.4;
+  transition: background-color 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+}
+
+.filter-chip.active {
+  background-color: var(--brand);
+  border-color: var(--brand);
+  color: #FFFEFA;
+  font-weight: 600;
+}
+
+.filter-count {
+  margin-left: 8rpx;
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 24rpx;
+  opacity: 0.78;
+}
+
+/* 骨架屏 */
+.sk-line {
+  height: 24rpx;
+  border-radius: 12rpx;
+  margin-bottom: 14rpx;
+}
+
+.sk-title {
+  width: 42%;
+  height: 40rpx;
+}
+
+.sk-w30 {
+  width: 30%;
+}
+
+.sk-w40 {
+  width: 40%;
+}
+
+.sk-w50 {
+  width: 50%;
+}
+
+.sk-w70 {
+  width: 70%;
+}
+
+.sk-chips {
+  display: flex;
+  margin: 8rpx 0 20rpx;
+}
+
+.sk-chip {
+  width: 116rpx;
+  height: 64rpx;
+  margin-right: 16rpx;
+  border-radius: 999rpx;
+}
+
+.sk-ticket {
+  height: 280rpx;
+  margin-bottom: 24rpx;
+  border-radius: 36rpx;
+}
+
+.sk-row {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+
+.sk-row:last-child {
+  border-bottom: none;
+}
+
+/* 本地分批 */
+.load-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 88rpx;
+  margin-top: 8rpx;
+  border-radius: 999rpx;
+  background-color: var(--surface);
+  border: 1rpx solid var(--line);
+  color: var(--brand);
+  font-size: 24rpx;
+}
+
+.load-end {
+  padding: 24rpx 0 4rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
 /* 待取餐票据卡 */
 .ticket-card {
   position: relative;
@@ -75,7 +188,7 @@
 }
 
 .ticket-code-label {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 
@@ -104,7 +217,7 @@
 
 .ticket-kcal-unit {
   margin-top: 2rpx;
-  font-size: 20rpx;
+  font-size: 24rpx;
   color: var(--text-2);
 }
 
@@ -124,11 +237,21 @@
   border-top: 1rpx dashed rgba(17, 101, 80, 0.2);
 }
 
-/* 弱化取消订单：纯文字小按钮，不与主操作抢视线 */
+/* 弱化取消订单：纯文字按钮，但保留 88rpx 以上的触控热区 */
 .ticket-cancel {
-  padding: 10rpx 8rpx;
-  font-size: 24rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 120rpx;
+  min-height: 88rpx;
+  margin-left: -16rpx;
+  padding: 0 16rpx;
+  font-size: 26rpx;
   color: var(--text-2);
+}
+
+.ticket-cancel.disabled {
+  opacity: 0.45;
 }
 
 .ticket-btn {
@@ -185,19 +308,34 @@
 
 .history-meta {
   margin-top: 4rpx;
-  font-size: 22rpx;
-  color: var(--text-3);
+  font-size: 24rpx;
+  color: var(--text-2);
 }
 
 .history-review {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
+  min-height: 72rpx;
   margin-left: 16rpx;
-  padding: 10rpx 26rpx;
+  padding: 0 26rpx;
   border-radius: 999rpx;
   background-color: var(--accent-soft);
   color: var(--accent-deep);
   font-size: 24rpx;
   font-weight: 600;
+  position: relative;
+}
+
+/* 透明扩展热区到 88rpx，不改变胶囊视觉尺寸 */
+.history-review::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -8rpx;
+  bottom: -8rpx;
 }
 
 .history-row .row-arrow {

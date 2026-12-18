@@ -9,7 +9,7 @@
 
   <view class="card login-card">
     <block wx:if="{{isCloud}}">
-      <view class="login-card-title">登录</view>
+      <view class="login-card-title">微信登录</view>
       <view class="card-sub">登录后即可订餐、查看取餐码与营养统计。角色由食堂管理员在后台分配。</view>
 
       <view class="form-item">
@@ -17,7 +17,7 @@
         <input class="form-value" placeholder="用于展示" placeholder-class="input-placeholder" value="{{name}}" bindinput="onInput" />
       </view>
 
-      <view class="btn login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginCloud">{{loading ? '登录中…' : '微信一键登录'}}</view>
+      <view class="btn login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginCloud" hover-class="tap-press">{{loading ? '登录中…' : '微信一键登录'}}</view>
       <view class="notice">若提示无管理员权限，请联系食堂管理员把你的账号加入管理员白名单。</view>
     </block>
 
@@ -30,8 +30,8 @@
         <input class="form-value" placeholder="用于展示，留空则使用演示账号" placeholder-class="input-placeholder" value="{{name}}" bindinput="onInput" />
       </view>
 
-      <view class="btn login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginStaff">以职工身份登录</view>
-      <view class="btn btn-ghost login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginAdmin">以食堂管理员身份登录</view>
+      <view class="btn login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginStaff" hover-class="tap-press">以职工身份登录</view>
+      <view class="btn btn-ghost login-btn {{loading ? 'disabled' : ''}}" bindtap="onLoginAdmin" hover-class="tap-press">以食堂管理员身份登录</view>
       <view wx:if="{{loading}}" class="muted center">登录中…</view>
     </block>
   </view>
@@ -52,5 +52,14 @@
         <view class="role-desc">发布菜谱、扫码或手动核销取餐码、查看备餐 / 核销 / 评价统计。</view>
       </view>
     </view>
+  </view>
+
+  <view class="card privacy-card">
+    <view class="privacy-heading">信息用途说明</view>
+    <view class="privacy-line">· 姓名、部门仅用于小程序内的身份展示。</view>
+    <view class="privacy-line">· 年龄、身高、体重仅用于估算每日营养参考量，活动水平用于计算每日能量参考值。</view>
+    <view class="privacy-line">· 过敏原仅用于菜谱与订餐时的冲突提醒。</view>
+    <view class="privacy-line">· 营养统计仅作日常膳食参考，不构成医疗建议。</view>
+    <view class="privacy-note">以上信息可在「个人档案」中查看和修改，仅用于本小程序的订餐与营养参考展示。</view>
   </view>
 </view>

@@ -1,31 +1,70 @@
 <view class="page orders-page">
-  <view wx:if="{{loading}}" class="loading">正在加载订单…</view>
+  <!-- 首次加载骨架屏 -->
+  <block wx:if="{{loading && !loaded}}">
+    <view class="orders-head">
+      <view class="skeleton sk-line sk-title"></view>
+      <view class="skeleton sk-line sk-w50"></view>
+    </view>
+    <view class="sk-chips">
+      <view class="skeleton sk-chip" wx:for="{{[1, 2, 3, 4]}}" wx:key="*this"></view>
+    </view>
+    <view class="skeleton sk-ticket"></view>
+    <view class="card">
+      <view class="sk-row" wx:for="{{[1, 2, 3]}}" wx:key="*this">
+        <view class="skeleton sk-line sk-w40"></view>
+        <view class="skeleton sk-line sk-w70"></view>
+        <view class="skeleton sk-line sk-w30"></view>
+      </view>
+    </view>
+  </block>
 
   <view wx:elif="{{error}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">订单没加载出来</view>
     <view class="empty-desc">{{error}}</view>
-    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry" hover-class="tap-press">重新加载</view></view>
   </view>
 
   <view wx:elif="{{!loggedIn}}" class="empty">
     <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
     <view class="empty-title">登录后查看你的订单</view>
     <view class="empty-desc">订餐记录、取餐码与历史评价都会保存在这里</view>
-    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin">去登录</view></view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin" hover-class="tap-press">去登录</view></view>
   </view>
 
   <block wx:else>
     <view class="orders-head">
       <view class="orders-title serif">我的订单</view>
-      <view class="orders-sub">待取餐 {{pendingOrders.length}} 单 · 历史订单 {{historyOrders.length}} 单</view>
+      <view class="orders-sub">共 {{counts.all}} 单 · 待取餐 {{counts.reserved}} 单 · 已核销 {{counts.completed}} 单</view>
     </view>
 
-    <view wx:if="{{!pendingOrders.length && !historyOrders.length}}" class="empty">
+    <!-- 状态筛选：待评价只是已核销订单的附加标记，不单独作为订单状态 -->
+    <view class="filter-row">
+      <view
+        class="filter-chip {{filter === item.key ? 'active' : ''}}"
+        wx:for="{{filters}}"
+        wx:key="key"
+        data-key="{{item.key}}"
+        bindtap="onPickFilter"
+        hover-class="tap-press"
+      >
+        <text>{{item.label}}</text>
+        <text class="filter-count">{{counts[item.key]}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{!counts.all}}" class="empty">
       <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
       <view class="empty-title">还没有订单</view>
       <view class="empty-desc">去食堂挑一份合口的午餐，取餐码会出现在这里</view>
-      <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoCanteen">去食堂看看</view></view>
+      <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoCanteen" hover-class="tap-press">去食堂看看</view></view>
+    </view>
+
+    <view wx:elif="{{!pendingOrders.length && !historyOrders.length}}" class="empty">
+      <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+      <view class="empty-title">当前筛选下没有订单</view>
+      <view class="empty-desc">换个状态看看，或查看全部订单</view>
+      <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onResetFilter" hover-class="tap-press">查看全部订单</view></view>
     </view>
 
     <!-- 待取餐：优先展示，突出六位取餐码 -->
@@ -41,7 +80,7 @@
           <text class="tag ticket-tag">待取餐</text>
         </view>
 
-        <view class="ticket-code-row" data-id="{{item.id}}" bindtap="onDetail">
+        <view class="ticket-code-row" data-id="{{item.id}}" bindtap="onDetail" hover-class="tap-press">
           <view>
             <view class="ticket-code-label">取餐码</view>
             <view class="ticket-code">{{item.pickupCodeText}}</view>
@@ -55,20 +94,25 @@
         <view class="ticket-items">{{item.itemText}}</view>
 
         <view class="ticket-actions">
-          <view class="ticket-cancel" data-id="{{item.id}}" catchtap="onCancel">取消订单</view>
-          <view class="btn btn-sm ticket-btn" data-id="{{item.id}}" bindtap="onShowPickup">出示取餐码</view>
+          <view
+            class="ticket-cancel {{cancellingId === item.id ? 'disabled' : ''}}"
+            data-id="{{item.id}}"
+            catchtap="onCancel"
+            hover-class="tap-press"
+          >{{cancellingId === item.id ? '取消中…' : '取消订单'}}</view>
+          <view class="btn btn-sm ticket-btn" data-id="{{item.id}}" bindtap="onShowPickup" hover-class="tap-press">出示取餐码</view>
         </view>
       </view>
     </block>
 
-    <!-- 历史订单 -->
+    <!-- 历史订单：已核销 / 已取消（筛选为待取餐时不显示） -->
     <block wx:if="{{historyOrders.length}}">
       <view class="section-head">
-        <view class="section-title">历史订单</view>
-        <view class="section-sub">已核销与已取消</view>
+        <view class="section-title">{{filter === 'completed' ? '已核销订单' : (filter === 'cancelled' ? '已取消订单' : '历史订单')}}</view>
+        <view class="section-sub">{{historyTotal}} 单</view>
       </view>
       <view class="history-list">
-        <view class="history-row" wx:for="{{historyOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
+        <view class="history-row" wx:for="{{historyOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail" hover-class="tap-press">
           <view class="history-main">
             <view class="history-meal-row">
               <text class="history-meal">{{item.dateText}}</text>
@@ -83,10 +127,15 @@
             class="history-review"
             data-id="{{item.id}}"
             catchtap="onReview"
+            hover-class="tap-press"
           >去评价</view>
           <view wx:else class="row-arrow">›</view>
         </view>
       </view>
+      <view wx:if="{{hasMoreHistory}}" class="load-more" bindtap="onLoadMore" hover-class="tap-press">
+        查看更多（还有 {{historyRemaining}} 单）· 本地分批展示
+      </view>
+      <view wx:elif="{{historyTotal > 10}}" class="load-end">已显示全部 {{historyTotal}} 单</view>
     </block>
   </block>
 </view>

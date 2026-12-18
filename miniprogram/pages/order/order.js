@@ -149,10 +149,15 @@ Page({
           })
           .map(function (item) {
             const high = item.status === 'high'
+            const isSodium = item.key === 'sodium'
+            let note = '占全天 ' + item.percent + '%'
+            if (high) note = isSodium ? '超出上限' : '高于全天参考'
+            else if (isSodium) note = '占上限 ' + item.percent + '%'
             return Object.assign({}, item, {
               high: high,
+              isSodium: isSodium,
               tone: high ? 'danger' : 'normal',
-              note: high ? (item.key === 'sodium' ? '超出上限' : '高于全天参考') : '占全天 ' + item.percent + '%',
+              note: note,
               barClass: high ? 'progress-bar danger' : 'progress-bar'
             })
           })
@@ -229,6 +234,19 @@ Page({
     } else {
       wx.switchTab({ url: '/pages/index/index' })
     }
+  },
+
+  /** 修改菜品：回到食堂首页并保持当前日期、餐次与已选数量（草稿按 menuId 保存） */
+  onEditItems() {
+    const menu = this.data.menu
+    if (menu) {
+      try {
+        wx.setStorageSync('canteen_home_focus', { date: menu.date, mealType: menu.mealType })
+      } catch (err) {
+        // 存储失败时退化为普通返回
+      }
+    }
+    this.onBackToCanteen()
   },
 
   onGoProfile() {

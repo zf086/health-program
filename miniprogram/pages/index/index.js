@@ -41,6 +41,8 @@ Page({
     loggedIn: false,
     selectedCount: 0,
     summary: zeroSummary(),
+    nextOption: null,
+    hasOpenToday: false,
     loading: true,
     error: ''
   },
@@ -72,6 +74,8 @@ Page({
 
   onShow() {
     const self = this
+    // 从核对订单页「修改菜品」返回时恢复该菜谱的日期与餐次
+    this.consumeFocus()
     this.load().then(function () {
       if (!self._pendingCheckout) return
       self._pendingCheckout = false
@@ -82,11 +86,39 @@ Page({
     })
   },
 
+  /** 读取订单确认页留下的目标菜谱（仅用于恢复日期与餐次，不影响草稿数据） */
+  consumeFocus() {
+    try {
+      const focus = wx.getStorageSync('canteen_home_focus')
+      if (!focus || !focus.date || !focus.mealType) return
+      wx.removeStorageSync('canteen_home_focus')
+      const validDate = (this.data.dates || []).some(function (d) {
+        return d.date === focus.date
+      })
+      const validMeal = MEAL_TYPES.some(function (m) {
+        return m.type === focus.mealType
+      })
+      if (!validDate || !validMeal) return
+      const meta = this.heroMeta(this.data.dates, focus.date, focus.mealType)
+      this.setData({
+        currentDate: focus.date,
+        currentMeal: focus.mealType,
+        dateText: meta.dateText,
+        weekdayText: meta.weekdayText,
+        mealLabel: meta.mealLabel,
+        heroTitle: meta.heroTitle
+      })
+    } catch (err) {
+      // 本地存储不可用时忽略，按默认日期与餐次展示
+    }
+  },
+
   /** 首页标题与日期文案：今日午餐 / 明日午餐 / 周六午餐 */
   heroMeta(dates, date, mealType) {
-    const meal = MEAL_TYPES.find(function (m) {
-      return m.type === mealType
-    }) || MEAL_TYPES[1]
+    const meal =
+      MEAL_TYPES.find(function (m) {
+        return m.type === mealType
+      }) || MEAL_TYPES[1]
     const idx = dates.findIndex(function (d) {
       return d.date === date
     })
@@ -127,11 +159,15 @@ Page({
 
   /** 把当前餐次的菜谱、预订状态与选餐草稿合成页面数据 */
   applyMeal() {
+    const self = this
     const mealType = this.data.currentMeal
-    const menu = (this._menus || []).find(function (m) {
-      return m.mealType === mealType
-    }) || null
+    const menu =
+      (this._menus || []).find(function (m) {
+        return m.mealType === mealType
+      }) || null
     const meta = this.heroMeta(this.data.dates, this.data.currentDate, mealType)
+    const token = (this._token || 0) + 1
+    this._token = token
 
     if (!menu) {
       this.setData({
@@ -148,17 +184,21 @@ Page({
         checkoutDisabled: true,
         selectedCount: 0,
         summary: zeroSummary(),
+        nextOption: null,
+        hasOpenToday: false,
         mealLabel: meta.mealLabel,
         heroTitle: meta.heroTitle,
         loading: false,
         error: ''
       })
+      this.resolveNextOption(token)
       return
     }
 
-    const myOrder = (this._orders || []).find(function (o) {
-      return o.menuId === menu.id && o.status !== 'cancelled'
-    }) || null
+    const myOrder =
+      (this._orders || []).find(function (o) {
+        return o.menuId === menu.id && o.status !== 'cancelled'
+      }) || null
     const reserved = !!myOrder
     const canOrder = !reserved && !menu.closed && !menu.soldOut
 
@@ -178,7 +218,13 @@ Page({
     })
     const picked = this.summarize(dishes)
     const statusText = reserved ? '已预订' : menu.closed ? '已截止' : menu.soldOut ? '已订满' : '可预订'
-    const checkoutText = reserved ? '查看取餐码' : menu.closed ? '已截止' : menu.soldOut ? '已订满' : '核对订单'
+    const checkoutText = reserved
+      ? '查看取餐码'
+      : menu.closed
+        ? '已截止'
+        : menu.soldOut
+          ? '已订满'
+          : '核对订单'
 
     this.setData({
       menu: menu,
@@ -196,9 +242,122 @@ Page({
       summary: picked.total,
       checkoutText: checkoutText,
       checkoutDisabled: reserved ? false : !canOrder || picked.count === 0,
+      nextOption: null,
+      hasOpenToday: canOrder,
       loading: false,
       error: ''
     })
+  },
+
+  /** 当前餐次未发布时，寻找当天其他可订餐次 / 后续日期可订餐次（只读现有菜谱，不发布数据） */
+  resolveNextOption(token) {
+    const self = this
+    const date = this.data.currentDate
+    const currentMeal = this.data.currentMeal
+    const menus = this._menus || []
+    const orders = this._orders || []
+
+    function isOpen(menu) {
+      if (!menu || menu.closed || menu.soldOut) return false
+      return !orders.some(function (o) {
+        return o.menuId === menu.id && o.status !== 'cancelled'
+      })
+    }
+
+    const openToday = menus.some(isOpen)
+    const sameDay =
+      menus.find(function (m) {
+        return m.mealType !== currentMeal && isOpen(m)
+      }) || null
+    if (sameDay) {
+      if (token !== self._token) return
+      self.setData({
+        hasOpenToday: true,
+        nextOption: {
+          sameDate: true,
+          date: date,
+          mealType: sameDay.mealType,
+          text: '查看' + sameDay.mealLabel + '菜谱'
+        }
+      })
+      return
+    }
+
+    if (openToday) {
+      if (token === self._token) self.setData({ hasOpenToday: true, nextOption: null })
+      return
+    }
+
+    // 当天没有可预订菜谱：按日期顺序探测后面几天，找到最近的可订餐次
+    const later = (this.data.dates || []).filter(function (d) {
+      return d.date > date
+    })
+    let found = null
+    let chain = Promise.resolve()
+    later.forEach(function (d) {
+      chain = chain.then(function () {
+        if (found) return null
+        return services
+          .getMenus(d.date)
+          .then(function (list) {
+            const open = (list || []).find(isOpen)
+            if (open) {
+              const parts = String(d.date).split('-')
+              found = {
+                date: d.date,
+                mealType: open.mealType,
+                text:
+                  '查看 ' +
+                  Number(parts[1]) +
+                  '月' +
+                  Number(parts[2]) +
+                  '日 ' +
+                  open.mealLabel +
+                  '菜谱'
+              }
+            }
+          })
+          .catch(function () {
+            return null
+          })
+      })
+    })
+    chain.then(function () {
+      if (token !== self._token) return
+      self.setData({
+        hasOpenToday: false,
+        nextOption: found
+          ? {
+              sameDate: false,
+              date: found.date,
+              mealType: found.mealType,
+              text: found.text
+            }
+          : null
+      })
+    })
+  },
+
+  /** 未发布餐次空态里的快捷入口：跳转到最近可订餐次 */
+  onGoNextOption() {
+    const opt = this.data.nextOption
+    if (!opt) return
+    if (opt.sameDate && opt.date === this.data.currentDate) {
+      this.setData({ currentMeal: opt.mealType })
+      this.applyMeal()
+      return
+    }
+    const meta = this.heroMeta(this.data.dates, opt.date, opt.mealType)
+    this.setData({
+      currentDate: opt.date,
+      dateText: meta.dateText,
+      weekdayText: meta.weekdayText,
+      currentMeal: opt.mealType,
+      mealLabel: meta.mealLabel,
+      heroTitle: meta.heroTitle,
+      showDatePicker: false
+    })
+    this.load()
   },
 
   summarize(dishes) {
@@ -218,11 +377,13 @@ Page({
   saveDraft(dishes) {
     const menu = this.data.menu
     if (!menu || !this.data.canOrder) return
-    const items = (dishes || []).filter(function (d) {
-      return d.qty > 0
-    }).map(function (d) {
-      return { dishId: d.id, qty: d.qty }
-    })
+    const items = (dishes || [])
+      .filter(function (d) {
+        return d.qty > 0
+      })
+      .map(function (d) {
+        return { dishId: d.id, qty: d.qty }
+      })
     draft.save(menu.id, this._user, items)
   },
 
@@ -297,11 +458,6 @@ Page({
       return dish.id === id ? dishUtil.degradeImage(dish) : dish
     })
     this.setData({ dishes: dishes })
-  },
-
-  onViewOrder() {
-    if (!this.data.myOrderId) return
-    wx.navigateTo({ url: '/pages/order-detail/order-detail?id=' + this.data.myOrderId })
   },
 
   onCheckout() {

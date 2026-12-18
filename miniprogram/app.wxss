@@ -17,12 +17,13 @@ page {
   --surface: #FFFEFA;
   --text: #1D312B;
   --text-2: #606F68;
-  --text-3: #8C9991;
+  --text-3: #64716A;
   --accent: #EF965A;
-  --accent-deep: #A85C28;
+  --accent-deep: #9A5222;
   --accent-soft: #FBEEE3;
-  --danger: #C2553F;
+  --danger: #AD4130;
   --danger-soft: #FAEAE4;
+  --chart-blue: #4F7FA3;
   --line: #E7EBE5;
   --line-soft: #F0F2ED;
   --fill: #F1F4EF;
@@ -175,7 +176,7 @@ textarea {
 
 .muted-sm {
   color: var(--text-3);
-  font-size: 22rpx;
+  font-size: 24rpx;
 }
 
 .strong {
@@ -251,7 +252,7 @@ textarea {
   align-items: center;
   padding: 4rpx 16rpx;
   border-radius: 999rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   line-height: 1.5;
   background-color: var(--brand-soft);
   color: var(--brand);
@@ -293,15 +294,17 @@ textarea {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 96rpx;
-  padding: 0 40rpx;
+  min-height: 96rpx;
+  padding: 18rpx 40rpx;
   border-radius: 48rpx;
   background-color: var(--brand);
   color: #FFFEFA;
   font-size: 30rpx;
   font-weight: 600;
+  line-height: 1.4;
   letter-spacing: 1rpx;
   text-align: center;
+  transition: transform 0.18s ease, opacity 0.18s ease, background-color 0.18s ease;
 }
 
 .btn-ghost {
@@ -326,24 +329,45 @@ textarea {
 }
 
 .btn-accent {
-  background-color: var(--accent);
+  background-color: var(--accent-deep);
   color: #FFFEFA;
 }
 
 .btn-sm {
-  height: 68rpx;
-  padding: 0 30rpx;
+  position: relative;
+  min-height: 76rpx;
+  padding: 12rpx 30rpx;
   font-size: 26rpx;
-  border-radius: 34rpx;
+  border-radius: 38rpx;
   letter-spacing: 0;
 }
 
+/* 小型按钮透明扩展热区到约 88rpx，不改变胶囊视觉尺寸 */
+.btn-sm::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6rpx;
+  bottom: -6rpx;
+}
+
 .btn-xs {
-  height: 56rpx;
-  padding: 0 24rpx;
+  position: relative;
+  min-height: 64rpx;
+  padding: 8rpx 24rpx;
   font-size: 24rpx;
-  border-radius: 28rpx;
+  border-radius: 32rpx;
   letter-spacing: 0;
+}
+
+.btn-xs::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -12rpx;
+  bottom: -12rpx;
 }
 
 .btn.disabled {
@@ -460,17 +484,29 @@ textarea {
 }
 
 .chip {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 14rpx 28rpx;
-  margin: 0 16rpx 16rpx 0;
+  padding: 20rpx 28rpx;
+  margin: 0 16rpx 20rpx 0;
   border-radius: 999rpx;
   background-color: var(--fill);
   color: var(--text-2);
   font-size: 26rpx;
   line-height: 1.4;
   border: 1rpx solid transparent;
+  transition: background-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
+}
+
+/* 透明扩展热区到约 88rpx；行间距 20rpx，展开后不重叠 */
+.chip::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -6rpx;
+  bottom: -6rpx;
 }
 
 .chip.active {
@@ -547,11 +583,22 @@ textarea {
 .empty-actions {
   margin-top: 36rpx;
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   justify-content: center;
 }
 
 .empty-actions .btn {
   min-width: 280rpx;
+}
+
+.empty-actions .btn + .btn {
+  margin-left: 20rpx;
+}
+
+/* 按压反馈（配合 hover-class="tap-press" 使用，过渡 150-250ms） */
+.tap-press {
+  opacity: 0.72;
 }
 
 .retry {
@@ -575,6 +622,7 @@ textarea {
   min-height: 108rpx;
   padding: 24rpx 0;
   border-bottom: 1rpx solid var(--line-soft);
+  transition: opacity 0.18s ease;
 }
 
 .list-row:last-child {

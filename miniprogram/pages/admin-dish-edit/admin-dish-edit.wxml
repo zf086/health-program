@@ -10,9 +10,8 @@
 
   <block wx:else>
     <view class="admin-head">
-      <view class="admin-eyebrow">食堂管理</view>
       <view class="admin-title serif">{{isNew ? '新增菜品' : '编辑菜品'}}</view>
-      <view class="admin-desc">营养值按每份估算填写；没有实拍图时，列表会用统一风格的原创插画兜底。</view>
+      <view class="admin-desc">营养值按每份估算填写；未上传实拍图时，按菜名使用本地写实示意图，再回退分类插画。</view>
     </view>
 
     <view class="card">
@@ -20,8 +19,8 @@
       <view class="card-sub">建议正方形、单张 ≤ 200 KB，上传前会自动压缩。</view>
 
       <view class="image-row">
-        <view class="image-box" bindtap="onPickImage">
-          <image wx:if="{{form.image}}" class="image-preview" src="{{form.imageSrc || form.image}}" mode="aspectFill" />
+        <view class="image-box" bindtap="onPickImage" hover-class="tap-press">
+          <image wx:if="{{form.image}}" class="image-preview" src="{{form.imageSrc || form.image}}" mode="aspectFill" binderror="onPreviewError" />
           <view wx:else class="image-empty">
             <text class="image-plus">+</text>
             <text class="muted">上传实拍图</text>
@@ -29,16 +28,17 @@
           <view wx:if="{{uploading}}" class="image-mask">上传中…</view>
         </view>
         <view class="image-actions">
-          <view class="btn btn-soft btn-sm" bindtap="onPickImage">{{form.image ? '更换图片' : '选择图片'}}</view>
-          <view wx:if="{{form.image}}" class="btn btn-mute btn-sm" bindtap="onRemoveImage">移除图片</view>
+          <view class="btn btn-soft btn-sm" bindtap="onPickImage" hover-class="tap-press">{{form.image ? '更换图片' : '选择图片'}}</view>
+          <view wx:if="{{form.image}}" class="btn btn-mute btn-sm" bindtap="onRemoveImage" hover-class="tap-press">移除图片</view>
           <view wx:if="{{imageText}}" class="muted-sm image-hint">当前 {{imageText}}</view>
-          <view class="muted-sm image-hint">不传图片时，列表按下面的兜底图展示，不会出现破图。</view>
+          <view wx:if="{{previewBroken}}" class="image-error-hint">实拍图加载失败（临时链接可能已过期），当前预览为兜底图；已上传的图片不会被清除，可重新上传。</view>
+          <view wx:else class="muted-sm image-hint">不传图片时，列表按下面的兜底图展示，不会出现破图。</view>
         </view>
       </view>
 
       <view wx:if="{{fallbackPreview}}" class="fallback-row">
         <view class="fallback-thumb">
-          <image class="fallback-thumb-img" src="{{fallbackPreview}}" mode="aspectFill" />
+          <image class="fallback-thumb-img" src="{{fallbackPreview}}" mode="aspectFill" binderror="onFallbackError" />
         </view>
         <view class="grow">
           <view class="fallback-title">未上传实拍图时的展示：{{fallbackLabel}}</view>
@@ -123,7 +123,7 @@
     </view>
 
     <view class="safe-bottom-tight">
-      <view class="btn {{saving || uploading ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中…' : '保存菜品'}}</view>
+      <view class="btn {{saving || uploading ? 'disabled' : ''}}" bindtap="onSave" hover-class="tap-press">{{saving ? '保存中…' : '保存菜品'}}</view>
     </view>
   </block>
 </view>

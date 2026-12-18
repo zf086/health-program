@@ -45,7 +45,8 @@ Page({
     reviewTags: [],
     qrCells: [],
     loading: true,
-    error: ''
+    error: '',
+    cancelling: false
   },
 
   onLoad(options) {
@@ -141,25 +142,39 @@ Page({
     wx.navigateTo({ url: '/pages/review/review?orderId=' + this.data.orderId })
   },
 
+  /** 取消订单：请求完成前锁定，避免重复点击触发多次取消；完成后重新读取订单状态 */
   onCancel() {
     const self = this
+    if (this._cancelBusy || this.data.cancelling) return
+    this._cancelBusy = true
     wx.showModal({
       title: '取消订单',
       content: '取消后该餐次可以重新预订，确定取消吗？',
       confirmText: '取消订单',
       cancelText: '再想想',
-      confirmColor: '#C2553F',
+      confirmColor: '#AD4130',
       success: function (res) {
-        if (!res.confirm) return
+        if (!res.confirm) {
+          self._cancelBusy = false
+          return
+        }
+        self.setData({ cancelling: true })
         services
           .cancelOrder(self.data.orderId)
           .then(function () {
             wx.showToast({ title: '已取消', icon: 'success' })
-            self.load()
+            return self.load()
           })
           .catch(function (err) {
             wx.showToast({ title: err.message || '取消失败', icon: 'none' })
           })
+          .then(function () {
+            self._cancelBusy = false
+            self.setData({ cancelling: false })
+          })
+      },
+      fail: function () {
+        self._cancelBusy = false
       }
     })
   }
