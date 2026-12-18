@@ -1,105 +1,196 @@
-<view class="container">
-  <scroll-view class="date-bar" scroll-x>
+<view class="home">
+  <!-- 顶部：日期 + 标题 + 山水插画 -->
+  <view class="hero">
+    <view class="hero-copy">
+      <view class="hero-date-row" bindtap="onToggleDatePicker">
+        <text class="hero-date">{{dateText}} · {{weekdayText}}</text>
+        <view class="date-switch">
+          <text>切换日期</text>
+          <text class="date-switch-arrow">{{showDatePicker ? '×' : '+'}}</text>
+        </view>
+      </view>
+      <view class="hero-title serif">{{heroTitle}}</view>
+      <view wx:if="{{loading}}" class="hero-sub">正在准备今日菜单…</view>
+      <view wx:elif="{{menu}}" class="hero-sub">订餐截止 {{menu.deadline}} · {{statusText}}</view>
+      <view wx:else class="hero-sub">该餐次暂未发布菜谱</view>
+    </view>
+    <image class="hero-art" src="/images/canteen/hero-landscape.png" mode="aspectFit" />
+  </view>
+
+  <!-- 切换日期（默认收起，点「切换日期」展开） -->
+  <view wx:if="{{showDatePicker}}" class="date-panel">
     <view
-      class="date-chip {{item.date === currentDate ? 'active' : ''}}"
+      class="date-opt {{item.date === currentDate ? 'active' : ''}}"
       wx:for="{{dates}}"
       wx:key="date"
       data-date="{{item.date}}"
       bindtap="onPickDate"
     >
-      <view class="date-label">{{item.label}}</view>
-      <view class="date-week">{{item.weekday}}</view>
+      <view class="date-opt-label">{{item.label}}</view>
+      <view class="date-opt-sub">{{item.head}} {{item.weekday}}</view>
     </view>
-  </scroll-view>
-
-  <view class="meal-tabs">
-    <view
-      class="meal-tab {{item.type === currentMeal ? 'active' : ''}}"
-      wx:for="{{mealTypes}}"
-      wx:key="type"
-      data-type="{{item.type}}"
-      bindtap="onPickMeal"
-    >{{item.label}}</view>
   </view>
 
-  <!-- 骨架屏：首屏加载时给出结构占位，比纯文字「加载中」体验更稳定 -->
-  <block wx:if="{{loading}}">
-    <view class="card skeleton-card" wx:for="{{[1, 2, 3]}}" wx:key="*this">
-      <view class="skeleton-thumb"></view>
-      <view class="skeleton-lines">
-        <view class="skeleton-line w60"></view>
-        <view class="skeleton-line w40"></view>
-        <view class="skeleton-line w80"></view>
+  <view class="home-body">
+    <!-- 餐次切换 + 剩余名额 -->
+    <view class="meal-bar">
+      <view class="meal-tabs">
+        <view
+          class="meal-tab {{item.type === currentMeal ? 'active' : ''}}"
+          wx:for="{{mealTypes}}"
+          wx:key="type"
+          data-type="{{item.type}}"
+          bindtap="onPickMeal"
+        >{{item.label}}</view>
+      </view>
+      <view wx:if="{{menu && !loading}}" class="quota">
+        <text wx:if="{{reserved}}" class="quota-strong">已预订</text>
+        <text wx:elif="{{closed}}">已截止</text>
+        <text wx:elif="{{soldOut}}">已订满</text>
+        <text wx:else>余 <text class="quota-num">{{remaining}}</text> 份</text>
       </view>
     </view>
-  </block>
 
-  <view wx:elif="{{error}}" class="empty">
-    <view>{{error}}</view>
-    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
-  </view>
-
-  <view wx:elif="{{!menu}}" class="empty">该餐次暂未发布菜谱</view>
-
-  <view wx:else>
-    <view class="card">
-      <view class="row">
-        <view class="card-title">{{menu.mealLabel}} · {{menu.date}}</view>
-        <view class="tag {{menu.closed ? 'tag-gray' : (menu.soldOut ? 'tag-danger' : '')}}">
-          {{menu.closed ? '已截止' : (menu.soldOut ? '已订满' : '可预订')}}
-        </view>
-      </view>
-      <view class="muted">订餐截止 {{menu.deadline}} · 已订 {{menu.reservedCount}}/{{menu.maxCount}} 份</view>
-      <view wx:if="{{reserved}}" class="notice notice-ok">你已预订该餐次，可在「我的订单」查看取餐码</view>
-      <view wx:elif="{{menu.closed}}" class="notice">该餐次已过截止时间，可切换到其他日期预订</view>
+    <!-- 状态提示 -->
+    <view wx:if="{{menu && reserved}}" class="notice notice-ok notice-row">
+      <text>你已预订该餐次，取餐时出示取餐码</text>
+      <text class="link" bindtap="onViewOrder">查看取餐码</text>
     </view>
+    <view wx:elif="{{menu && closed}}" class="notice">该餐次已过订餐截止时间，可切换其他日期或餐次</view>
+    <view wx:elif="{{menu && soldOut}}" class="notice notice-warn">该餐次名额已订满，下次早点来</view>
 
-    <view class="section-title">菜品与营养（每份）</view>
-
-    <view class="card dish-card" wx:for="{{dishes}}" wx:key="id">
-      <view class="dish-head">
-        <view class="dish-thumb" style="background-color: {{item.toneBg}};">
-          <image
-            wx:if="{{item.hasImage}}"
-            class="dish-thumb-img"
-            src="{{item.imageSrc}}"
-            mode="aspectFill"
-            lazy-load
-            data-id="{{item.id}}"
-            binderror="onImageError"
-          />
-          <text wx:else class="dish-emoji">{{item.emoji}}</text>
-        </view>
-        <view class="dish-title">
-          <view class="row">
-            <view class="dish-name">{{item.name}}</view>
-            <view class="dish-kcal">{{item.kcal}} kcal</view>
-          </view>
-          <view class="dish-meta">
-            <text class="muted">{{item.category}} · {{item.portion}}</text>
-            <text wx:if="{{item.ratingCount}}" class="rating" style="color: {{item.toneFg}};">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
-            <text wx:else class="muted">暂无评价</text>
+    <!-- 加载骨架 -->
+    <block wx:if="{{loading}}">
+      <view class="dish-panel">
+        <view class="dish-row" wx:for="{{[1, 2, 3, 4]}}" wx:key="*this">
+          <view class="dish-main">
+            <view class="skeleton dish-thumb-skeleton"></view>
+            <view class="dish-info">
+              <view class="skeleton sk-line sk-w50"></view>
+              <view class="skeleton sk-line sk-w70"></view>
+              <view class="skeleton sk-line sk-w40"></view>
+            </view>
+            <view class="skeleton sk-circle"></view>
           </view>
         </view>
       </view>
+    </block>
 
-      <view class="macro-row">
-        <text class="macro">蛋白质 {{item.protein}}g</text>
-        <text class="macro">脂肪 {{item.fat}}g</text>
-        <text class="macro">碳水 {{item.carb}}g</text>
-        <text class="macro">钠 {{item.sodium}}mg</text>
-      </view>
-      <view wx:if="{{item.allergens.length}}">
-        <text class="tag tag-warn" wx:for="{{item.allergens}}" wx:for-item="al" wx:key="*this">含{{al}}</text>
-      </view>
-      <view wx:if="{{item.conflict}}" class="notice notice-danger">含你的过敏原：{{item.conflictText}}</view>
+    <!-- 加载失败 -->
+    <view wx:elif="{{error}}" class="empty">
+      <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+      <view class="empty-title">菜单没加载出来</view>
+      <view class="empty-desc">{{error}}</view>
+      <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
     </view>
 
-    <view class="safe-bottom">
-      <view
-        class="btn {{reserved || menu.closed || menu.soldOut ? 'disabled' : ''}}"
-        bindtap="onGoOrder"
-      >{{reserved ? '已预订' : (menu.closed ? '已截止' : (menu.soldOut ? '已订满' : '去订餐'))}}</view>
+    <!-- 未发布菜谱 -->
+    <view wx:elif="{{!menu}}" class="empty">
+      <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+      <view class="empty-title">该餐次暂未发布菜谱</view>
+      <view class="empty-desc">食堂发布后会出现在这里，也可以先看看其他餐次</view>
     </view>
+
+    <!-- 菜品列表 -->
+    <block wx:else>
+      <view class="section-head">
+        <view class="section-title">{{mealLabel}}菜品</view>
+        <view class="section-sub">点菜名看营养明细</view>
+      </view>
+
+      <view class="dish-panel">
+        <view class="dish-row" wx:for="{{dishes}}" wx:key="id">
+          <view class="dish-main">
+            <view class="dish-thumb">
+              <image
+                class="dish-thumb-img"
+                src="{{item.imageSrc}}"
+                mode="aspectFill"
+                lazy-load="{{true}}"
+                data-id="{{item.id}}"
+                binderror="onImageError"
+              />
+            </view>
+
+            <view class="dish-info" data-id="{{item.id}}" bindtap="onToggleDetail">
+              <view class="dish-name-row">
+                <text class="dish-name">{{item.name}}</text>
+                <text wx:if="{{item.conflict}}" class="tag tag-danger">含你的过敏原</text>
+              </view>
+              <view class="dish-meta">{{item.portion}} · {{item.kcal}} kcal</view>
+              <view wx:if="{{item.allergens.length}}" class="dish-allergen">含{{item.allergenText}}</view>
+            </view>
+
+            <view class="dish-action">
+              <block wx:if="{{canOrder}}">
+                <view
+                  wx:if="{{item.qty > 0}}"
+                  class="qty-btn qty-minus"
+                  data-id="{{item.id}}"
+                  data-delta="-1"
+                  catchtap="onStep"
+                ><text class="qty-sign">−</text></view>
+                <text wx:if="{{item.qty > 0}}" class="qty-num">{{item.qty}}</text>
+                <view
+                  class="qty-btn qty-plus {{item.qty >= 3 ? 'disabled' : ''}}"
+                  data-id="{{item.id}}"
+                  data-delta="1"
+                  catchtap="onStep"
+                ><text class="qty-sign">+</text></view>
+              </block>
+              <text wx:elif="{{reserved}}" class="dish-state">已预订</text>
+              <text wx:else class="dish-state">{{closed ? '已截止' : '已订满'}}</text>
+            </view>
+          </view>
+
+          <!-- 展开的营养明细 -->
+          <view wx:if="{{item.expanded}}" class="dish-detail">
+            <view class="detail-grid">
+              <view class="detail-cell">
+                <view class="detail-num">{{item.protein}}<text class="detail-unit">g</text></view>
+                <view class="detail-label">蛋白质</view>
+              </view>
+              <view class="detail-cell">
+                <view class="detail-num">{{item.fat}}<text class="detail-unit">g</text></view>
+                <view class="detail-label">脂肪</view>
+              </view>
+              <view class="detail-cell">
+                <view class="detail-num">{{item.carb}}<text class="detail-unit">g</text></view>
+                <view class="detail-label">碳水</view>
+              </view>
+              <view class="detail-cell">
+                <view class="detail-num">{{item.sodium}}<text class="detail-unit">mg</text></view>
+                <view class="detail-label">钠</view>
+              </view>
+            </view>
+            <view class="detail-foot">
+              <text class="muted-sm">{{item.category}} · 每份估算值</text>
+              <text wx:if="{{item.ratingCount}}" class="detail-rating">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</text>
+              <text wx:else class="muted-sm">暂无评价</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="list-note">营养数值为《中国食物成分表》折算估算值，仅供膳食参考</view>
+    </block>
+  </view>
+
+  <!-- 底部固定结算栏（位于原生 tabBar 上方） -->
+  <view class="checkout-bar {{selectedCount ? 'on' : ''}}" wx:if="{{!loading}}">
+    <view class="checkout-info">
+      <block wx:if="{{selectedCount}}">
+        <view class="checkout-line">
+          <text class="checkout-count">已选 {{selectedCount}} 份</text>
+          <text class="checkout-kcal">{{summary.kcal}}<text class="checkout-unit"> kcal</text></text>
+        </view>
+        <view class="checkout-sub">蛋白质 {{summary.protein}} g · 钠 {{summary.sodium}} mg</view>
+      </block>
+      <block wx:else>
+        <view class="checkout-empty">{{reserved ? '本餐已预订' : (closed ? '本餐已截止' : (soldOut ? '本餐已订满' : '还没有选菜'))}}</view>
+        <view class="checkout-sub">{{reserved ? '可在订单页查看取餐码' : '点右侧加号挑选本餐菜品'}}</view>
+      </block>
+    </view>
+    <view class="checkout-btn {{checkoutDisabled ? 'disabled' : ''}}" bindtap="onCheckout">{{checkoutText}}</view>
   </view>
 </view>

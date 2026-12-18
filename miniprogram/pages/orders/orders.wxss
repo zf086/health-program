@@ -1,22 +1,205 @@
-.order-card {
-  margin-bottom: 20rpx;
+/* 订单列表：待取餐票据卡优先 + 历史订单列表 */
+
+.orders-page {
+  padding-bottom: 72rpx;
 }
 
-.item-text {
-  margin: 12rpx 0;
+.orders-head {
+  padding: 12rpx 4rpx 8rpx;
 }
 
-.order-foot {
+.orders-title {
+  font-size: 52rpx;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 2rpx;
+  color: var(--text);
+}
+
+.orders-sub {
   margin-top: 8rpx;
+  font-size: 24rpx;
+  color: var(--text-2);
 }
 
-.cancel {
-  margin-top: 20rpx;
-  padding: 16rpx 0;
-  font-size: 26rpx;
+/* 待取餐票据卡 */
+.ticket-card {
+  position: relative;
+  margin-bottom: 24rpx;
+  padding: 32rpx 32rpx 26rpx;
+  background-color: var(--brand-soft);
+  border: 1rpx solid rgba(17, 101, 80, 0.08);
+  border-radius: 36rpx;
+  overflow: hidden;
 }
 
-.retry {
+.ticket-card::after {
+  content: '';
+  position: absolute;
+  right: -84rpx;
+  top: -84rpx;
   width: 240rpx;
-  margin: 32rpx auto 0;
+  height: 240rpx;
+  border-radius: 50%;
+  background-color: rgba(255, 254, 250, 0.5);
+}
+
+.ticket-card > view {
+  position: relative;
+  z-index: 1;
+}
+
+.ticket-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ticket-meal {
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--brand-deep);
+}
+
+.ticket-tag {
+  margin-bottom: 0;
+  background-color: #FFFEFA;
+  color: var(--brand);
+}
+
+.ticket-code-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-top: 18rpx;
+}
+
+.ticket-code-label {
+  font-size: 22rpx;
+  color: var(--text-2);
+}
+
+.ticket-code {
+  margin-top: 2rpx;
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 70rpx;
+  font-weight: 700;
+  line-height: 1.14;
+  letter-spacing: 6rpx;
+  color: var(--brand-deep);
+}
+
+.ticket-kcal {
+  text-align: right;
+  padding-bottom: 6rpx;
+}
+
+.ticket-kcal-num {
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 38rpx;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.ticket-kcal-unit {
+  margin-top: 2rpx;
+  font-size: 20rpx;
+  color: var(--text-2);
+}
+
+.ticket-items {
+  margin-top: 14rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.ticket-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 26rpx;
+  padding-top: 22rpx;
+  border-top: 1rpx dashed rgba(17, 101, 80, 0.2);
+}
+
+/* 弱化取消订单：纯文字小按钮，不与主操作抢视线 */
+.ticket-cancel {
+  padding: 10rpx 8rpx;
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
+.ticket-btn {
+  min-width: 232rpx;
+}
+
+/* 历史订单 */
+.history-list {
+  padding: 0 32rpx;
+  background-color: var(--surface);
+  border-radius: 36rpx;
+  border: 1rpx solid rgba(29, 49, 43, 0.04);
+}
+
+.history-row {
+  display: flex;
+  align-items: center;
+  padding: 28rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+
+.history-row:last-child {
+  border-bottom: none;
+}
+
+.history-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.history-meal-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.history-meal {
+  margin-right: 12rpx;
+  font-size: 28rpx;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.history-meal-row .tag {
+  margin-bottom: 0;
+}
+
+.history-items {
+  margin-top: 8rpx;
+  font-size: 24rpx;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.history-meta {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+
+.history-review {
+  flex-shrink: 0;
+  margin-left: 16rpx;
+  padding: 10rpx 26rpx;
+  border-radius: 999rpx;
+  background-color: var(--accent-soft);
+  color: var(--accent-deep);
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
+.history-row .row-arrow {
+  margin-left: 16rpx;
 }

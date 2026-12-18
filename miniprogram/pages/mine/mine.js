@@ -1,4 +1,5 @@
 const services = require('../../services/index.js')
+const draft = require('../../utils/draft.js')
 
 const ROLE_LABEL = { staff: '职工', admin: '食堂管理员' }
 
@@ -41,8 +42,9 @@ Page({
     wx.navigateTo({ url: '/pages/login/login' })
   },
 
+  /** 订单已改为 tabBar 页面，必须用 switchTab 跳转 */
   onOrders() {
-    wx.navigateTo({ url: '/pages/orders/orders' })
+    wx.switchTab({ url: '/pages/orders/orders' })
   },
 
   onProfile() {
@@ -66,16 +68,23 @@ Page({
   },
 
   onSwitchRole() {
+    const user = this.data.user
     services.logout().then(function () {
+      draft.clearOwner(user)
       wx.navigateTo({ url: '/pages/login/login' })
     })
   },
 
   onLogout() {
+    const self = this
+    const user = this.data.user
     services
       .logout()
       .then(function () {
+        // 清掉当前账号的选餐草稿，避免下一个账号登录后看到旧草稿
+        draft.clearOwner(user)
         wx.showToast({ title: '已退出登录', icon: 'success' })
+        self.load()
       })
       .catch(function () {})
   }

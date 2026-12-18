@@ -123,9 +123,10 @@ docs/           界面预览图、阶段 1 交付说明、阶段 2 云开发部�
 不需要微信开发者工具，Node 即可跑：
 
 ```bash
-node scripts/e2e-mock.js     # 本地数据层回归：86 项，覆盖订餐规则、越权、核销、统计、评价、菜品库
-node scripts/e2e-cloud.js    # 云函数回归：55 项，用内存版 wx-server-sdk 跑通 cloudfunctions/api
+node scripts/e2e-mock.js     # 本地数据层回归：93 项，覆盖订餐规则、越权、核销、统计、评价、菜品库
+node scripts/e2e-cloud.js    # 云函数回归：94 项，用内存版 wx-server-sdk 跑通 cloudfunctions/api
 node scripts/qr-selftest.js  # 二维码编码自检：11 项（定位/定时图形、RS 伴随式、格式信息 BCH）
+node scripts/ui-flow.js      # 选餐流程与 UI 交互回归：首页选菜、草稿持久化、登录认领、订单确认、取餐凭证、营养统计
 ```
 
 `e2e-cloud.js` 除了验证云函数的权限与业务逻辑，还会逐字段比对 `cloudfunctions/api/seed.js` 与 `miniprogram/services/seed.js` 两份演示数据，防止两端漂移。
@@ -133,7 +134,7 @@ node scripts/qr-selftest.js  # 二维码编码自检：11 项（定位/定时图
 生成资源（改动配色或菜品后可重跑）：
 
 ```bash
-python scripts/gen-tabbar-icons.py                       # 重新生成 tabBar 图标
+node scripts/gen-ui-assets.js                            # 重新生成 tabBar 线性图标、首页山水插画、22 道菜品插画（需本机 Chrome/Edge，可用 CHROME_PATH 指定）
 node scripts/gen-qr-matrix.js 482913 > .tmp/qr.json      # 预览图用的二维码矩阵
 python scripts/gen-preview.py                            # 重新生成 docs/preview.svg
 ```

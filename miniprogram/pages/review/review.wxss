@@ -1,75 +1,135 @@
+/* 评价本餐：星级 + 正负向标签 + 补充说明 */
+
+.review-page {
+  padding-bottom: 72rpx;
+}
+
+.review-head {
+  padding: 12rpx 4rpx 24rpx;
+}
+
+.review-eyebrow {
+  font-size: 24rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: var(--brand-deep);
+}
+
+.review-title {
+  margin-top: 6rpx;
+  font-size: 46rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.review-dishes {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--text-2);
+}
+
+.review-tag {
+  display: inline-block;
+  margin-top: 12rpx;
+  padding: 4rpx 18rpx;
+  border-radius: 999rpx;
+  background-color: var(--brand-soft);
+  color: var(--brand);
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 24rpx;
+  font-weight: 600;
+}
+
 .stars {
   display: flex;
   align-items: center;
-  margin: 16rpx 0 8rpx;
+  margin-top: 22rpx;
 }
 
 .star {
-  font-size: 64rpx;
+  margin-right: 18rpx;
+  font-size: 68rpx;
   line-height: 1;
-  color: #E3E5E8;
-  margin-right: 16rpx;
+  color: var(--line);
 }
 
 .star.active {
-  color: #F5A623;
+  color: var(--accent);
+}
+
+.rating-text {
+  margin-top: 10rpx;
+  font-size: 26rpx;
+  font-weight: 600;
+  color: var(--accent-deep);
 }
 
 .tag-row {
   display: flex;
   flex-wrap: wrap;
-  margin-top: 16rpx;
+  margin-top: 22rpx;
+  margin-right: -16rpx;
 }
 
-.chip {
-  padding: 12rpx 26rpx;
-  border-radius: 999rpx;
-  font-size: 26rpx;
-  background-color: #F4F6F7;
-  color: #5A6270;
-  margin: 0 16rpx 16rpx 0;
-  border: 1rpx solid #E6E8EB;
+.tag-row .chip {
+  margin-bottom: 16rpx;
 }
 
 .chip.selected {
-  background-color: #EAF6F4;
-  border-color: #1E9C8A;
-  color: #1E9C8A;
+  background-color: var(--brand);
+  color: #FFFEFA;
+  font-weight: 500;
 }
 
-.chip.selected.negative {
-  background-color: #FFF4E5;
-  border-color: #E9A23B;
-  color: #C97A16;
+.chip.positive {
+  background-color: var(--brand-soft);
+  color: var(--brand-deep);
+}
+
+.chip.positive.selected {
+  background-color: var(--brand);
+  color: #FFFEFA;
+  font-weight: 500;
+}
+
+.chip.negative {
+  background-color: var(--accent-soft);
+  color: var(--accent-deep);
+}
+
+.chip.negative.selected {
+  background-color: var(--accent);
+  color: #FFFEFA;
+  font-weight: 500;
 }
 
 .textarea {
   width: 100%;
-  min-height: 160rpx;
-  margin-top: 16rpx;
-  padding: 20rpx;
+  min-height: 180rpx;
+  margin-top: 20rpx;
+  padding: 24rpx;
   box-sizing: border-box;
-  background-color: #F7F8F9;
-  border-radius: 12rpx;
+  background-color: var(--bg);
+  border-radius: 24rpx;
   font-size: 28rpx;
   line-height: 1.6;
+  color: var(--text);
 }
 
 .count {
+  margin-top: 10rpx;
   text-align: right;
-  margin-top: 8rpx;
 }
 
 .content-box {
-  margin-top: 16rpx;
-  padding: 20rpx;
-  background-color: #F7F8F9;
-  border-radius: 12rpx;
-  font-size: 27rpx;
-  color: #1F2329;
-}
-
-.retry {
-  width: 240rpx;
-  margin: 32rpx auto 0;
+  margin-top: 18rpx;
+  padding: 24rpx;
+  background-color: var(--bg);
+  border-radius: 20rpx;
+  font-size: 26rpx;
+  line-height: 1.6;
+  color: var(--text);
 }

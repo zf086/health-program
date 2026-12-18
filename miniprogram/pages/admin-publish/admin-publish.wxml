@@ -1,16 +1,27 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page admin-page">
+  <view wx:if="{{loading}}" class="loading">正在加载菜谱数据…</view>
 
-  <view wx:elif="{{error}}" class="empty">{{error}}</view>
+  <view wx:elif="{{error}}" class="empty">
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">无法发布菜谱</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
+  </view>
 
   <block wx:else>
+    <view class="admin-head">
+      <view class="admin-eyebrow">食堂管理</view>
+      <view class="admin-title serif">发布菜谱</view>
+      <view class="admin-desc">设置日期、餐次与截止时间，再勾选本餐供应的菜品</view>
+    </view>
+
     <view class="card">
       <view class="card-title">菜谱基础信息</view>
 
       <picker mode="date" value="{{date}}" bindchange="onDateChange">
         <view class="form-item">
           <view class="form-label">日期</view>
-          <view class="form-value">{{date}}</view>
+          <view class="form-value">{{date}} <text class="row-arrow">›</text></view>
         </view>
       </picker>
 
@@ -30,7 +41,7 @@
       <picker mode="time" value="{{deadline}}" bindchange="onDeadlineChange">
         <view class="form-item">
           <view class="form-label">订餐截止时间</view>
-          <view class="form-value">{{deadline}}</view>
+          <view class="form-value">{{deadline}} <text class="row-arrow">›</text></view>
         </view>
       </picker>
 
@@ -40,41 +51,46 @@
       </view>
     </view>
 
-    <view class="section-title">选择菜品（已选 {{selectedCount}} 道）</view>
+    <view class="section-head">
+      <view class="section-title">选择菜品</view>
+      <view class="section-sub">已选 {{selectedCount}} 道</view>
+    </view>
 
     <view class="dish-hint">
       <text class="muted">只显示已启用的菜品</text>
-      <text class="link" bindtap="onGoDishes">去菜品库维护图片 / 营养 &gt;</text>
+      <text class="link" bindtap="onGoDishes">去菜品库维护图片 / 营养 ›</text>
     </view>
 
-    <view class="card">
+    <view class="list-panel">
       <view
-        class="dish-item {{item.selected ? 'active' : ''}}"
+        class="pick-row {{item.selected ? 'active' : ''}}"
         wx:for="{{dishes}}"
         wx:key="id"
         data-id="{{item.id}}"
         bindtap="onToggleDish"
       >
-        <view class="dish-thumb" style="background-color: {{item.toneBg}};">
+        <view class="pick-thumb">
           <image
-            wx:if="{{item.hasImage}}"
-            class="dish-thumb-img"
+            class="pick-thumb-img"
             src="{{item.imageSrc}}"
             mode="aspectFill"
-            lazy-load
+            lazy-load="{{true}}"
+            data-id="{{item.id}}"
+            binderror="onImageError"
           />
-          <text wx:else class="dish-emoji">{{item.emoji}}</text>
         </view>
-        <view class="dish-main">
-          <view class="dish-name">{{item.name}}</view>
-          <view class="muted">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
+        <view class="grow">
+          <view class="pick-name">{{item.name}}</view>
+          <view class="pick-meta">{{item.category}} · {{item.portion}} · {{item.kcal}} kcal</view>
         </view>
-        <view class="check {{item.selected ? 'checked' : ''}}">{{item.selected ? '已选' : '未选'}}</view>
+        <view class="pick-check {{item.selected ? 'on' : ''}}">
+          <text wx:if="{{item.selected}}" class="pick-check-mark">✓</text>
+        </view>
       </view>
     </view>
 
-    <view class="safe-bottom">
-      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSubmit">{{saving ? '发布中...' : '发布菜谱'}}</view>
+    <view class="safe-bottom-tight">
+      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSubmit">{{saving ? '发布中…' : '发布菜谱'}}</view>
     </view>
   </block>
 </view>

@@ -1,40 +1,47 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page profile-page">
+  <view wx:if="{{loading}}" class="loading">正在读取个人档案…</view>
 
   <block wx:else>
+    <view class="profile-head">
+      <view class="profile-eyebrow">个人档案</view>
+      <view class="profile-title serif">让参考量更贴合你</view>
+      <view class="profile-desc">身高体重与活动量只用于估算每日参考摄入量，过敏原只用于菜谱与订餐提醒。</view>
+    </view>
+
     <view class="card">
       <view class="card-title">基本信息</view>
       <view class="form-item">
         <view class="form-label">姓名</view>
-        <input class="form-value" value="{{form.name}}" data-field="name" bindinput="onInput" />
+        <input class="form-value" placeholder="请输入姓名" placeholder-class="input-placeholder" value="{{form.name}}" data-field="name" bindinput="onInput" />
       </view>
       <view class="form-item">
         <view class="form-label">部门</view>
-        <input class="form-value" value="{{form.dept}}" data-field="dept" bindinput="onInput" />
+        <input class="form-value" placeholder="请输入部门" placeholder-class="input-placeholder" value="{{form.dept}}" data-field="dept" bindinput="onInput" />
       </view>
       <view class="form-item">
         <view class="form-label">性别</view>
-        <view class="options">
-          <view class="chip {{form.gender === 'male' ? 'active' : ''}}" data-gender="male" bindtap="onGender">男</view>
-          <view class="chip {{form.gender === 'female' ? 'active' : ''}}" data-gender="female" bindtap="onGender">女</view>
+        <view class="seg">
+          <view class="seg-item {{form.gender === 'male' ? 'active' : ''}}" data-gender="male" bindtap="onGender">男</view>
+          <view class="seg-item {{form.gender === 'female' ? 'active' : ''}}" data-gender="female" bindtap="onGender">女</view>
         </view>
       </view>
       <view class="form-item">
         <view class="form-label">年龄</view>
-        <input class="form-value" type="number" value="{{form.age}}" data-field="age" bindinput="onInput" />
+        <input class="form-value" type="number" placeholder="岁" placeholder-class="input-placeholder" value="{{form.age}}" data-field="age" bindinput="onInput" />
       </view>
       <view class="form-item">
-        <view class="form-label">身高 (cm)</view>
-        <input class="form-value" type="digit" value="{{form.height}}" data-field="height" bindinput="onInput" />
+        <view class="form-label">身高（cm）</view>
+        <input class="form-value" type="digit" placeholder="厘米" placeholder-class="input-placeholder" value="{{form.height}}" data-field="height" bindinput="onInput" />
       </view>
       <view class="form-item">
-        <view class="form-label">体重 (kg)</view>
-        <input class="form-value" type="digit" value="{{form.weight}}" data-field="weight" bindinput="onInput" />
+        <view class="form-label">体重（kg）</view>
+        <input class="form-value" type="digit" placeholder="千克" placeholder-class="input-placeholder" value="{{form.weight}}" data-field="weight" bindinput="onInput" />
       </view>
     </view>
 
     <view class="card">
       <view class="card-title">体力活动水平</view>
+      <view class="card-sub">决定每日能量消耗系数</view>
       <view
         class="activity-item {{item.key === form.activity ? 'active' : ''}}"
         wx:for="{{activityLevels}}"
@@ -42,15 +49,18 @@
         data-key="{{item.key}}"
         bindtap="onActivity"
       >
-        <view class="activity-label">{{item.label}}</view>
-        <view class="muted">{{item.desc}}</view>
+        <view class="grow">
+          <view class="activity-label">{{item.label}}</view>
+          <view class="activity-desc">{{item.desc}}</view>
+        </view>
+        <view class="radio {{item.key === form.activity ? 'on' : ''}}"></view>
       </view>
     </view>
 
     <view class="card">
       <view class="card-title">过敏原</view>
-      <view class="muted">选择后，菜谱与订餐页会提示含这些成分的菜品。</view>
-      <view class="chips">
+      <view class="card-sub">选择后，菜谱与订餐页会提示含这些成分的菜品。</view>
+      <view class="chips allergen-chips">
         <view
           class="chip {{item.active ? 'active' : ''}}"
           wx:for="{{allergenOptions}}"
@@ -61,29 +71,48 @@
       </view>
     </view>
 
-    <view class="card">
-      <view class="card-title">每日推荐摄入量（自动计算）</view>
-      <view class="form-item">
-        <view class="form-label">基础代谢 BMR</view>
-        <view class="form-value">{{targets.bmr}} kcal</view>
+    <view class="card target-card">
+      <view class="card-title">每日推荐摄入量</view>
+      <view class="card-sub">自动计算 · 仅供参考</view>
+
+      <view class="target-energy">
+        <view>
+          <view class="target-energy-label">每日能量</view>
+          <view class="target-energy-row">
+            <text class="target-energy-num">{{targets.kcal}}</text>
+            <text class="target-energy-unit">kcal</text>
+          </view>
+        </view>
+        <view class="target-bmr">
+          <view class="target-bmr-num">{{targets.bmr}}</view>
+          <view class="muted-sm">基础代谢 kcal</view>
+        </view>
       </view>
-      <view class="form-item">
-        <view class="form-label">每日能量</view>
-        <view class="form-value">{{targets.kcal}} kcal</view>
+
+      <view class="macro-grid">
+        <view class="macro-cell">
+          <view class="macro-val">{{targets.protein}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">蛋白质</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{targets.fat}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">脂肪</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{targets.carb}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">碳水</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{targets.sodium}}<text class="macro-unit">mg</text></view>
+          <view class="macro-label">钠上限</view>
+        </view>
       </view>
-      <view class="form-item">
-        <view class="form-label">蛋白质 / 脂肪 / 碳水</view>
-        <view class="form-value">{{targets.protein}}g / {{targets.fat}}g / {{targets.carb}}g</view>
-      </view>
-      <view class="form-item">
-        <view class="form-label">钠上限</view>
-        <view class="form-value">{{targets.sodium}} mg</view>
-      </view>
-      <view class="notice">计算模型：Mifflin-St Jeor 公式 + 活动系数，供能比 15%/25%/60%。仅作参考，不构成医疗建议。</view>
+
+      <view class="notice">计算模型：Mifflin-St Jeor 公式 + 活动系数，供能比 15% / 25% / 60%，钠上限 2000 mg。仅作参考，不构成医疗建议。</view>
     </view>
 
-    <view class="safe-bottom">
-      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中...' : '保存档案'}}</view>
+    <view class="safe-bottom-tight">
+      <view class="btn {{saving ? 'disabled' : ''}}" bindtap="onSave">{{saving ? '保存中…' : '保存档案'}}</view>
     </view>
   </block>
 </view>

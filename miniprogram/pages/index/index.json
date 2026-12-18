@@ -1,3 +1,5 @@
 {
-  "navigationBarTitleText": "今日菜谱"
+  "navigationBarTitleText": "食堂",
+  "navigationBarBackgroundColor": "#EAF3EA",
+  "navigationBarTextStyle": "black"
 }

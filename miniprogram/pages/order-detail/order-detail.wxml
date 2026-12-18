@@ -1,16 +1,31 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page detail-page">
+  <view wx:if="{{loading}}" class="loading">正在加载取餐信息…</view>
 
   <view wx:elif="{{error}}" class="empty">
-    <view>{{error}}</view>
-    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">订单没加载出来</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
   </view>
 
-  <view wx:else>
-    <view class="card code-card">
-      <view class="muted">取餐码</view>
-      <view class="pickup-code">{{order.pickupCode}}</view>
-      <view class="muted">{{order.date}} {{order.mealLabel}} · {{statusText}}</view>
+  <block wx:else>
+    <!-- 待取餐：取餐凭证（取餐码 + 二维码） -->
+    <view wx:if="{{isReserved}}" class="voucher">
+      <view class="voucher-head">
+        <view class="voucher-brand">
+          <image class="voucher-leaf" src="/images/icons/leaf-brand.png" mode="aspectFit" />
+          <text>职工食堂 · 取餐凭证</text>
+        </view>
+        <text class="tag voucher-tag">{{statusText}}</text>
+      </view>
+
+      <view class="voucher-meal">{{mealText}}</view>
+      <view class="voucher-code-label">取餐码</view>
+      <view class="voucher-code">{{displayCode}}</view>
+
+      <view class="voucher-tear">
+        <view class="tear-line"></view>
+      </view>
 
       <view wx:if="{{qrCells.length}}" class="qr-wrap">
         <view class="qr">
@@ -18,31 +33,72 @@
         </view>
       </view>
 
-      <view class="notice">取餐时向食堂管理员出示二维码（或 6 位数字），管理员核销后计入营养统计。</view>
+      <view class="voucher-tip">取餐时向食堂工作人员出示二维码，或直接报 6 位取餐码</view>
     </view>
 
-    <view class="section-title">菜品明细</view>
-    <view class="card">
-      <view class="form-item" wx:for="{{order.items}}" wx:key="dishId">
-        <view class="form-label">{{item.name}} × {{item.qty}}</view>
-        <view class="form-value muted">{{item.kcal}} kcal/份</view>
+    <!-- 已核销 / 已取消：不展示取餐码与二维码 -->
+    <view wx:else class="status-card {{isCompleted ? 'done' : 'cancelled'}}">
+      <view class="status-mark">{{isCompleted ? '✓' : '×'}}</view>
+      <view class="status-title serif">{{statusText}}</view>
+      <view class="status-desc" wx:if="{{isCompleted}}">已于 {{verifiedText}} 核销，本餐营养已计入当日统计</view>
+      <view class="status-desc" wx:else>订单已取消，该餐次名额已释放，可回食堂重新预订</view>
+    </view>
+
+    <!-- 菜品明细 -->
+    <view class="section-head">
+      <view class="section-title">菜品明细</view>
+      <view class="section-sub">{{mealText}}</view>
+    </view>
+    <view class="card list-card">
+      <view class="line-row" wx:for="{{order.items}}" wx:key="dishId">
+        <view class="line-left">
+          <view class="line-thumb">
+            <image
+              class="line-thumb-img"
+              src="{{item.imageSrc}}"
+              mode="aspectFill"
+              lazy-load="{{true}}"
+              data-id="{{item.dishId}}"
+              binderror="onImageError"
+            />
+          </view>
+          <view class="line-name">{{item.name}} <text class="line-qty">× {{item.qty}}</text></view>
+        </view>
+        <view class="line-val">{{item.kcal}} kcal/份</view>
       </view>
-      <view class="form-item">
-        <view class="form-label">合计能量</view>
-        <view class="form-value">{{order.total.kcal}} kcal</view>
-      </view>
-      <view class="form-item">
-        <view class="form-label">蛋白质 / 脂肪 / 碳水</view>
-        <view class="form-value">{{order.total.protein}}g / {{order.total.fat}}g / {{order.total.carb}}g</view>
-      </view>
-      <view class="form-item">
-        <view class="form-label">钠</view>
-        <view class="form-value">{{order.total.sodium}} mg</view>
+      <view class="line-row total-row">
+        <view class="line-name">合计能量</view>
+        <view class="line-total">{{order.total.kcal}}<text class="line-total-unit">kcal</text></view>
       </view>
     </view>
 
-    <view class="section-title">订单信息</view>
+    <!-- 营养合计 -->
     <view class="card">
+      <view class="card-title">营养合计（估算）</view>
+      <view class="macro-grid">
+        <view class="macro-cell">
+          <view class="macro-val">{{order.total.protein}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">蛋白质</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{order.total.fat}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">脂肪</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{order.total.carb}}<text class="macro-unit">g</text></view>
+          <view class="macro-label">碳水</view>
+        </view>
+        <view class="macro-cell sep">
+          <view class="macro-val">{{order.total.sodium}}<text class="macro-unit">mg</text></view>
+          <view class="macro-label">钠</view>
+        </view>
+      </view>
+      <view class="muted tip">数据为下单时的营养快照，菜品后续调整不影响本单记录。</view>
+    </view>
+
+    <!-- 订单信息 -->
+    <view class="card">
+      <view class="card-title">订单信息</view>
       <view class="form-item">
         <view class="form-label">下单时间</view>
         <view class="form-value">{{createdText}}</view>
@@ -51,32 +107,37 @@
         <view class="form-label">核销时间</view>
         <view class="form-value">{{verifiedText || '未核销'}}</view>
       </view>
+      <view class="form-item">
+        <view class="form-label">订单状态</view>
+        <view class="form-value">{{statusText}}</view>
+      </view>
     </view>
 
-    <block wx:if="{{order.status === 'completed'}}">
-      <view class="section-title">本餐评价</view>
+    <!-- 本餐评价 -->
+    <block wx:if="{{isCompleted}}">
+      <view class="section-head">
+        <view class="section-title">本餐评价</view>
+      </view>
       <view class="card">
         <block wx:if="{{review}}">
           <view class="stars">
             <text class="star {{item.active ? 'active' : ''}}" wx:for="{{reviewStars}}" wx:key="value">★</text>
           </view>
-          <view class="tag-row" wx:if="{{reviewTags.length}}">
+          <view wx:if="{{reviewTags.length}}" class="tag-row">
             <text class="tag tag-gray" wx:for="{{reviewTags}}" wx:key="*this">{{item}}</text>
           </view>
           <view wx:if="{{review.content}}" class="review-content">{{review.content}}</view>
         </block>
-        <view wx:else class="row">
-          <view class="muted">本餐还未评价，你的反馈会用于改进配餐</view>
-        </view>
+        <view wx:else class="muted">本餐还未评价，你的反馈会用于改进食堂配餐</view>
       </view>
     </block>
 
-    <view class="safe-bottom" wx:if="{{order.status === 'reserved'}}">
-      <view class="btn btn-danger" bindtap="onCancel">取消订单</view>
+    <!-- 底部操作 -->
+    <view wx:if="{{isReserved}}" class="safe-bottom-tight bottom-actions">
+      <view class="cancel-link" bindtap="onCancel">取消订单</view>
     </view>
-
-    <view class="safe-bottom" wx:if="{{order.status === 'completed' && !review}}">
+    <view wx:if="{{isCompleted && !review}}" class="safe-bottom-tight">
       <view class="btn" bindtap="onGoReview">评价本餐</view>
     </view>
-  </view>
+  </block>
 </view>

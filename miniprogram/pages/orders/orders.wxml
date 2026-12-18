@@ -1,35 +1,92 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page orders-page">
+  <view wx:if="{{loading}}" class="loading">正在加载订单…</view>
 
   <view wx:elif="{{error}}" class="empty">
-    <view>{{error}}</view>
-    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">订单没加载出来</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
   </view>
 
   <view wx:elif="{{!loggedIn}}" class="empty">
-    <view>登录后可查看你的订单</view>
-    <view class="btn retry" bindtap="onGoLogin">去登录</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">登录后查看你的订单</view>
+    <view class="empty-desc">订餐记录、取餐码与历史评价都会保存在这里</view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin">去登录</view></view>
   </view>
 
-  <view wx:elif="{{!orders.length}}" class="empty">还没有订单，去「订餐」页预订吧</view>
-
-  <view wx:else>
-    <view class="card order-card" wx:for="{{orders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
-      <view class="row">
-        <view class="card-title">{{item.date}} {{item.mealLabel}}</view>
-        <view class="tag {{item.canReview ? 'tag-warn' : item.statusClass}}">{{item.canReview ? '待评价' : item.statusText}}</view>
-      </view>
-      <view class="muted item-text">{{item.itemText}}</view>
-      <view class="row order-foot">
-        <view class="muted">{{item.createdText}} · {{item.total.kcal}} kcal</view>
-        <view class="muted">取餐码 {{item.pickupCode}}</view>
-      </view>
-      <view
-        wx:if="{{item.status === 'reserved'}}"
-        class="btn btn-danger cancel"
-        data-id="{{item.id}}"
-        catchtap="onCancel"
-      >取消订单</view>
+  <block wx:else>
+    <view class="orders-head">
+      <view class="orders-title serif">我的订单</view>
+      <view class="orders-sub">待取餐 {{pendingOrders.length}} 单 · 历史订单 {{historyOrders.length}} 单</view>
     </view>
-  </view>
+
+    <view wx:if="{{!pendingOrders.length && !historyOrders.length}}" class="empty">
+      <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+      <view class="empty-title">还没有订单</view>
+      <view class="empty-desc">去食堂挑一份合口的午餐，取餐码会出现在这里</view>
+      <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoCanteen">去食堂看看</view></view>
+    </view>
+
+    <!-- 待取餐：优先展示，突出六位取餐码 -->
+    <block wx:if="{{pendingOrders.length}}">
+      <view class="section-head">
+        <view class="section-title">待取餐</view>
+        <view class="section-sub">到食堂出示取餐码即可</view>
+      </view>
+
+      <view class="ticket-card" wx:for="{{pendingOrders}}" wx:key="id">
+        <view class="ticket-top">
+          <text class="ticket-meal">{{item.dateText}}</text>
+          <text class="tag ticket-tag">待取餐</text>
+        </view>
+
+        <view class="ticket-code-row" data-id="{{item.id}}" bindtap="onDetail">
+          <view>
+            <view class="ticket-code-label">取餐码</view>
+            <view class="ticket-code">{{item.pickupCodeText}}</view>
+          </view>
+          <view class="ticket-kcal">
+            <view class="ticket-kcal-num">{{item.kcal}}</view>
+            <view class="ticket-kcal-unit">kcal</view>
+          </view>
+        </view>
+
+        <view class="ticket-items">{{item.itemText}}</view>
+
+        <view class="ticket-actions">
+          <view class="ticket-cancel" data-id="{{item.id}}" catchtap="onCancel">取消订单</view>
+          <view class="btn btn-sm ticket-btn" data-id="{{item.id}}" bindtap="onShowPickup">出示取餐码</view>
+        </view>
+      </view>
+    </block>
+
+    <!-- 历史订单 -->
+    <block wx:if="{{historyOrders.length}}">
+      <view class="section-head">
+        <view class="section-title">历史订单</view>
+        <view class="section-sub">已核销与已取消</view>
+      </view>
+      <view class="history-list">
+        <view class="history-row" wx:for="{{historyOrders}}" wx:key="id" data-id="{{item.id}}" bindtap="onDetail">
+          <view class="history-main">
+            <view class="history-meal-row">
+              <text class="history-meal">{{item.dateText}}</text>
+              <text class="tag {{item.status === 'cancelled' ? 'tag-gray' : ''}}">{{item.statusText}}</text>
+              <text wx:if="{{item.canReview}}" class="tag tag-accent">待评价</text>
+            </view>
+            <view class="history-items">{{item.itemText}}</view>
+            <view class="history-meta">{{item.createdText}} · {{item.kcal}} kcal</view>
+          </view>
+          <view
+            wx:if="{{item.canReview}}"
+            class="history-review"
+            data-id="{{item.id}}"
+            catchtap="onReview"
+          >去评价</view>
+          <view wx:else class="row-arrow">›</view>
+        </view>
+      </view>
+    </block>
+  </block>
 </view>

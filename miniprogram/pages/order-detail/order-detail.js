@@ -1,8 +1,9 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
+const dishUtil = require('../../utils/dish.js')
 const qrcode = require('../../utils/qrcode.js')
 
-const STATUS_TEXT = { reserved: '待取餐', completed: '已完成', cancelled: '已取消' }
+const STATUS_TEXT = { reserved: '待取餐', completed: '已核销', cancelled: '已取消' }
 
 /** 把取餐码编码成二维码矩阵（扁平化成一维数组，便于 WXML 渲染） */
 function buildQrCells(pickupCode) {
@@ -21,11 +22,22 @@ function buildQrCells(pickupCode) {
   }
 }
 
+function mealTextOf(order) {
+  const parts = String(order.date || '').split('-')
+  if (parts.length < 3) return (order.date || '') + ' ' + (order.mealLabel || '')
+  return Number(parts[1]) + '月' + Number(parts[2]) + '日 ' + (order.mealLabel || '')
+}
+
 Page({
   data: {
     orderId: '',
     order: null,
+    isReserved: false,
+    isCompleted: false,
+    isCancelled: false,
     statusText: '',
+    mealText: '',
+    displayCode: '',
     createdText: '',
     verifiedText: '',
     review: null,
@@ -54,12 +66,40 @@ Page({
     services
       .getOrder(this.data.orderId)
       .then(function (order) {
+        const reserved = order.status === 'reserved'
+        const rawCode = reserved ? String(order.pickupCode || '') : ''
+        // 已取消、已核销订单不保留取餐码与二维码，避免被误用
+        const safeOrder = Object.assign({}, order, {
+          pickupCode: rawCode,
+          items: (order.items || []).map(function (item) {
+            // 订单里存的是菜品快照（dishId + 菜名），按同一套图片优先级补上缩略图
+            const visual = dishUtil.decorate({
+              id: item.dishId,
+              name: item.name,
+              category: '',
+              image: ''
+            })
+            return Object.assign({}, item, {
+              imageSrc: visual.imageSrc,
+              fallbackSrc: visual.fallbackSrc,
+              uploadSrc: visual.uploadSrc,
+              foodSrc: visual.foodSrc,
+              illustrationSrc: visual.illustrationSrc,
+              imageKind: visual.imageKind
+            })
+          })
+        })
         self.setData({
-          order: order,
+          order: safeOrder,
+          isReserved: reserved,
+          isCompleted: order.status === 'completed',
+          isCancelled: order.status === 'cancelled',
           statusText: STATUS_TEXT[order.status] || order.status,
+          mealText: mealTextOf(order),
+          displayCode: rawCode.length === 6 ? rawCode.slice(0, 3) + ' ' + rawCode.slice(3) : rawCode,
           createdText: dateUtil.formatDateTime(order.createdAt),
           verifiedText: dateUtil.formatDateTime(order.verifiedAt),
-          qrCells: order.status === 'reserved' ? buildQrCells(order.pickupCode) : []
+          qrCells: reserved ? buildQrCells(rawCode) : []
         })
         return services.getOrderReview(self.data.orderId).catch(function () {
           return null
@@ -86,6 +126,17 @@ Page({
     this.load()
   },
 
+  /** 图片加载失败逐级降级：实拍图 → 本地写实图 → 分类插画 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const order = this.data.order
+    if (!order) return
+    const items = order.items.map(function (item) {
+      return item.dishId === id ? dishUtil.degradeImage(item) : item
+    })
+    this.setData({ 'order.items': items })
+  },
+
   onGoReview() {
     wx.navigateTo({ url: '/pages/review/review?orderId=' + this.data.orderId })
   },
@@ -95,6 +146,9 @@ Page({
     wx.showModal({
       title: '取消订单',
       content: '取消后该餐次可以重新预订，确定取消吗？',
+      confirmText: '取消订单',
+      cancelText: '再想想',
+      confirmColor: '#C2553F',
       success: function (res) {
         if (!res.confirm) return
         services

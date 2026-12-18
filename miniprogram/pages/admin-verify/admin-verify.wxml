@@ -1,39 +1,52 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page admin-page">
+  <view wx:if="{{loading}}" class="loading">正在校验管理员身份…</view>
 
-  <view wx:elif="{{error}}" class="empty">{{error}}</view>
+  <view wx:elif="{{error}}" class="empty">
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">无法进入核销页</view>
+    <view class="empty-desc">{{error}}</view>
+  </view>
 
   <block wx:else>
-    <view class="card">
-      <view class="card-title">核销取餐码</view>
-      <view class="muted">扫职工取餐码，或手动输入 6 位数字</view>
+    <view class="admin-head">
+      <view class="admin-eyebrow">食堂管理</view>
+      <view class="admin-title serif">核销取餐码</view>
+      <view class="admin-desc">扫描职工取餐二维码，或手动输入 6 位数字，确认后即完成核销并计入营养统计。</view>
+    </view>
 
-      <view class="btn scan-btn {{scanning ? 'disabled' : ''}}" bindtap="onScan">
-        {{scanning ? '正在打开相机...' : '扫码核销'}}
+    <view class="card">
+      <view class="btn scan-btn {{scanning ? 'disabled' : ''}}" bindtap="onScan">{{scanning ? '正在打开相机…' : '扫码核销'}}</view>
+
+      <view class="or-row">
+        <view class="or-line"></view>
+        <text class="or-text">或手动输入取餐码</text>
+        <view class="or-line"></view>
       </view>
 
-      <view class="divider"></view>
-
-      <view class="form-item">
+      <view class="code-box">
         <input
           class="code-input"
           type="number"
           maxlength="6"
           placeholder="6 位取餐码"
+          placeholder-class="code-placeholder"
           value="{{code}}"
           bindinput="onInput"
         />
       </view>
-      <view class="btn btn-plain {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中...' : '查询订单'}}</view>
+      <view class="btn btn-soft {{querying ? 'disabled' : ''}}" bindtap="onQuery">{{querying ? '查询中…' : '查询订单'}}</view>
       <view class="muted tip">演示数据里，职工「张晓」今日午餐的取餐码可在「我的订单」中查看。</view>
     </view>
 
     <block wx:if="{{order}}">
-      <view class="section-title">订单信息</view>
+      <view class="section-head">
+        <view class="section-title">订单信息</view>
+        <text class="tag {{order.status === 'reserved' ? '' : (order.status === 'cancelled' ? 'tag-gray' : 'tag-line')}} section-tag">{{statusText}}</text>
+      </view>
       <view class="card">
         <view class="form-item">
           <view class="form-label">取餐码</view>
-          <view class="form-value">{{order.pickupCode}}</view>
+          <view class="form-value order-code">{{order.pickupCode}}</view>
         </view>
         <view class="form-item">
           <view class="form-label">餐次</view>
@@ -51,27 +64,27 @@
           <view class="form-label">下单时间</view>
           <view class="form-value">{{createdText}}</view>
         </view>
-        <view class="form-item">
-          <view class="form-label">状态</view>
-          <view class="form-value">{{statusText}}</view>
-        </view>
       </view>
 
-      <view class="safe-bottom" wx:if="{{order.status === 'reserved'}}">
-        <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify">{{verifying ? '核销中...' : '确认核销'}}</view>
+      <view wx:if="{{order.status === 'reserved'}}">
+        <view class="btn {{verifying ? 'disabled' : ''}}" bindtap="onVerify">{{verifying ? '核销中…' : '确认核销'}}</view>
+        <view class="reset-link" bindtap="onReset">清空，继续核销下一单</view>
       </view>
       <view wx:else class="notice notice-ok">该订单当前状态为「{{statusText}}」，无需重复核销。</view>
     </block>
 
     <block wx:if="{{recent.length}}">
-      <view class="section-title">本次核销记录</view>
-      <view class="card">
+      <view class="section-head">
+        <view class="section-title">本次核销记录</view>
+        <view class="section-sub">{{recent.length}} 单</view>
+      </view>
+      <view class="card recent-card">
         <view class="recent-item" wx:for="{{recent}}" wx:key="code">
           <view class="recent-main">
             <view class="recent-code">{{item.code}} · {{item.mealLabel}}</view>
-            <view class="muted">{{item.itemText}}</view>
+            <view class="recent-items">{{item.itemText}}</view>
           </view>
-          <view class="muted">{{item.time}}</view>
+          <view class="recent-time">{{item.time}}</view>
         </view>
       </view>
     </block>

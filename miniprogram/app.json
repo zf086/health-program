@@ -1,12 +1,12 @@
 {
   "pages": [
     "pages/index/index",
-    "pages/order/order",
+    "pages/orders/orders",
     "pages/stats/stats",
     "pages/mine/mine",
-    "pages/login/login",
-    "pages/orders/orders",
+    "pages/order/order",
     "pages/order-detail/order-detail",
+    "pages/login/login",
     "pages/profile/profile",
     "pages/review/review",
     "pages/admin-publish/admin-publish",
@@ -16,33 +16,33 @@
     "pages/admin-stats/admin-stats"
   ],
   "window": {
-    "backgroundTextStyle": "light",
-    "navigationBarBackgroundColor": "#1E9C8A",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#F7F8F4",
     "navigationBarTitleText": "职工膳食管理",
-    "navigationBarTextStyle": "white",
-    "backgroundColor": "#F4F6F7"
+    "navigationBarTextStyle": "black",
+    "backgroundColor": "#F7F8F4"
   },
   "tabBar": {
-    "color": "#8A8F98",
-    "selectedColor": "#1E9C8A",
-    "backgroundColor": "#FFFFFF",
+    "color": "#7C8B84",
+    "selectedColor": "#116550",
+    "backgroundColor": "#FFFEFA",
     "borderStyle": "white",
     "list": [
       {
         "pagePath": "pages/index/index",
-        "text": "今日菜谱",
+        "text": "食堂",
         "iconPath": "images/tabbar/home.png",
         "selectedIconPath": "images/tabbar/home-active.png"
       },
       {
-        "pagePath": "pages/order/order",
-        "text": "订餐",
+        "pagePath": "pages/orders/orders",
+        "text": "订单",
         "iconPath": "images/tabbar/order.png",
         "selectedIconPath": "images/tabbar/order-active.png"
       },
       {
         "pagePath": "pages/stats/stats",
-        "text": "营养统计",
+        "text": "营养",
         "iconPath": "images/tabbar/stats.png",
         "selectedIconPath": "images/tabbar/stats-active.png"
       },

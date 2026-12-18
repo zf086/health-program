@@ -1,25 +1,120 @@
-.code-input {
-  width: 100%;
-  font-size: 40rpx;
-  letter-spacing: 8rpx;
-  text-align: center;
-  padding: 16rpx 0;
+/* 核销取餐码：扫码主按钮 + 手动输入兜底 + 订单确认 + 本次核销记录 */
+
+.admin-page {
+  padding-bottom: 72rpx;
+}
+
+.admin-head {
+  padding: 12rpx 4rpx 24rpx;
+}
+
+.admin-eyebrow {
+  font-size: 24rpx;
+  font-weight: 600;
+  letter-spacing: 1rpx;
+  color: var(--brand-deep);
+}
+
+.admin-title {
+  margin-top: 6rpx;
+  font-size: 46rpx;
+  font-weight: 700;
+  letter-spacing: 2rpx;
+  line-height: 1.3;
+  color: var(--text);
+}
+
+.admin-desc {
+  margin-top: 10rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: var(--text-2);
 }
 
 .scan-btn {
-  margin-top: 24rpx;
+  width: 100%;
+  height: 104rpx;
+  font-size: 32rpx;
+}
+
+.or-row {
+  display: flex;
+  align-items: center;
+  margin: 32rpx 0 24rpx;
+}
+
+.or-line {
+  flex: 1;
+  height: 1rpx;
+  background-color: var(--line);
+}
+
+.or-text {
+  margin: 0 20rpx;
+  font-size: 22rpx;
+  color: var(--text-3);
+}
+
+.code-box {
+  margin-bottom: 20rpx;
+  padding: 6rpx 24rpx;
+  background-color: var(--bg);
+  border: 1rpx solid var(--line-soft);
+  border-radius: 24rpx;
+}
+
+.code-input {
+  width: 100%;
+  height: 96rpx;
+  text-align: center;
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: 14rpx;
+  color: var(--text);
+}
+
+.code-placeholder {
+  font-size: 28rpx;
+  font-weight: 400;
+  letter-spacing: 2rpx;
+  color: var(--text-3);
 }
 
 .tip {
   margin-top: 20rpx;
+  line-height: 1.6;
+}
+
+.section-tag {
+  margin-bottom: 0;
+}
+
+.order-code {
+  font-family: "DIN Alternate", "Helvetica Neue", Arial, sans-serif;
+  font-size: 36rpx;
+  font-weight: 700;
+  letter-spacing: 4rpx;
+  color: var(--brand-deep);
+}
+
+.reset-link {
+  padding: 24rpx 0 8rpx;
+  text-align: center;
+  font-size: 24rpx;
+  color: var(--text-2);
+}
+
+.recent-card {
+  padding: 8rpx 32rpx;
 }
 
 .recent-item {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 18rpx 0;
-  border-bottom: 1rpx solid #EEF0F2;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
 }
 
 .recent-item:last-child {
@@ -34,5 +129,19 @@
 
 .recent-code {
   font-size: 28rpx;
-  color: #1F2329;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+}
+
+.recent-items {
+  margin-top: 4rpx;
+  font-size: 22rpx;
+  color: var(--text-2);
+}
+
+.recent-time {
+  flex-shrink: 0;
+  font-size: 22rpx;
+  color: var(--text-3);
 }

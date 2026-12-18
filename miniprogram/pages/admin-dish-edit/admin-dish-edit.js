@@ -28,10 +28,28 @@ Page({
     categoryIndex: 0,
     allergens: [],
     imageText: '',
+    fallbackPreview: '',
+    fallbackLabel: '',
+    fallbackIsFood: false,
     loading: true,
     uploading: false,
     saving: false,
     error: ''
+  },
+
+  /** 计算「未上传实拍图时列表展示什么」的预览：写实示意图或分类插画 */
+  refreshFallback(form) {
+    const preview = dishUtil.decorate({
+      id: form.id || '',
+      name: form.name,
+      category: form.category,
+      image: ''
+    })
+    this.setData({
+      fallbackPreview: preview.imageSrc,
+      fallbackLabel: preview.imageKindLabel,
+      fallbackIsFood: preview.imageKind === 'food'
+    })
   },
 
   onLoad(options) {
@@ -90,6 +108,7 @@ Page({
           imageText: '',
           loading: false
         })
+        self.refreshFallback(form)
         wx.setNavigationBarTitle({ title: self.data.isNew ? '新增菜品' : '编辑菜品' })
       })
       .catch(function (err) {
@@ -99,17 +118,23 @@ Page({
 
   onInput(e) {
     const field = e.currentTarget.dataset.field
+    const value = e.detail.value
     const patch = {}
-    patch['form.' + field] = e.detail.value
+    patch['form.' + field] = value
     this.setData(patch)
+    if (field === 'name') {
+      this.refreshFallback(Object.assign({}, this.data.form, { name: value }))
+    }
   },
 
   onCategoryChange(e) {
     const index = Number(e.detail.value) || 0
+    const category = services.CATEGORIES[index]
     this.setData({
       categoryIndex: index,
-      'form.category': services.CATEGORIES[index]
+      'form.category': category
     })
+    this.refreshFallback(Object.assign({}, this.data.form, { category: category }))
   },
 
   onToggleAllergen(e) {

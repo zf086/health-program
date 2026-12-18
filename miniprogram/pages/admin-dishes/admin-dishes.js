@@ -40,8 +40,12 @@ Page({
           all: dishes,
           counts: {
             total: dishes.length,
-            noImage: dishes.filter(function (d) { return !d.hasImage }).length,
-            disabled: dishes.filter(function (d) { return d.enabled === false }).length
+            noImage: dishes.filter(function (d) {
+              return !d.hasImage
+            }).length,
+            disabled: dishes.filter(function (d) {
+              return d.enabled === false
+            }).length
           },
           loading: false
         })
@@ -66,6 +70,21 @@ Page({
       )
     })
     this.setData({ dishes: list })
+  },
+
+  /** 图片加载失败逐级降级：实拍图 → 本地写实图（示意图）→ 分类插画 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const all = this.data.all.map(function (dish) {
+      return dish.id === id ? dishUtil.degradeImage(dish) : dish
+    })
+    const dishes = this.data.dishes.map(function (dish) {
+      const updated = all.find(function (d) {
+        return d.id === dish.id
+      })
+      return updated || dish
+    })
+    this.setData({ all: all, dishes: dishes })
   },
 
   onSearch(e) {

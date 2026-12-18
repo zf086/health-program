@@ -2,125 +2,160 @@ const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
 const nutrition = require('../../utils/nutrition.js')
 const dishUtil = require('../../utils/dish.js')
+const draft = require('../../utils/draft.js')
 const subscribe = require('../../utils/subscribe.js')
-
-const MEAL_TYPES = [
-  { type: 'breakfast', label: '早餐' },
-  { type: 'lunch', label: '午餐' },
-  { type: 'dinner', label: '晚餐' }
-]
 
 const MAX_QTY = 3
 
+function zeroSummary() {
+  return { kcal: 0, protein: 0, fat: 0, carb: 0, sodium: 0 }
+}
+
 Page({
   data: {
-    dates: [],
-    currentDate: '',
-    mealTypes: MEAL_TYPES,
-    currentMeal: 'lunch',
+    menuId: '',
     menu: null,
-    dishes: [],
-    myOrder: null,
-    loggedIn: false,
+    items: [],
+    summary: zeroSummary(),
     targets: null,
-    summary: null,
     compare: [],
     conflicts: [],
+    conflictText: '',
     selectedCount: 0,
+    myOrder: null,
+    loggedIn: false,
+    dateText: '',
+    mealLabel: '',
+    deadline: '',
+    statusText: '',
+    canSubmit: false,
+    submitText: '确认提交订单',
     loading: true,
     submitting: false,
-    error: ''
+    error: '',
+    missing: false
   },
 
-  onLoad() {
-    const today = dateUtil.today()
-    const dates = []
-    for (let i = 0; i <= 3; i++) {
-      const date = dateUtil.addDays(today, i)
-      dates.push({
-        date: date,
-        label: i === 0 ? '今天' : i === 1 ? '明天' : dateUtil.shortDate(date),
-        weekday: dateUtil.weekday(date)
-      })
-    }
-    this.setData({ dates: dates, currentDate: today, currentMeal: dateUtil.defaultMealType() })
+  onLoad(options) {
+    const id = options && options.menuId ? decodeURIComponent(options.menuId) : ''
+    this.setData({ menuId: id })
   },
 
   onShow() {
-    const prefill = wx.getStorageSync('order_prefill')
-    if (prefill && prefill.date) {
-      wx.removeStorageSync('order_prefill')
-      this.setData({ currentDate: prefill.date, currentMeal: prefill.mealType })
-    }
     this.load()
   },
 
+  /** 读取菜谱、当前用户、档案与草稿，合成确认页数据 */
   load() {
     const self = this
-    this.setData({ loading: true, error: '' })
+    this.setData({ loading: true, error: '', missing: false })
 
-    services
-      .getCurrentUser()
-      .then(function (user) {
-        self.setData({ loggedIn: !!user })
-        return services.getMenus(self.data.currentDate)
+    let menuPromise
+    if (this.data.menuId) {
+      menuPromise = services.getMenu(this.data.menuId)
+    } else {
+      // 兼容直接打开本页：取今天的默认餐次
+      menuPromise = services.getMenus(dateUtil.today()).then(function (menus) {
+        const target = menus.find(function (m) {
+          return m.mealType === dateUtil.defaultMealType()
+        }) || menus[0]
+        return target || null
       })
-      .then(function (menus) {
-        const menu = menus.find(function (m) {
-          return m.mealType === self.data.currentMeal
-        }) || null
-        const dishes = menu
-          ? dishUtil.decorateList(menu.dishes).map(function (d) {
-              return Object.assign({}, d, { qty: 0 })
-            })
-          : []
-        self.setData({ menu: menu, dishes: dishes })
-        return Promise.all([
-          services.getMyOrders().catch(function () {
-            return []
-          }),
-          services.getProfile().catch(function () {
-            return null
-          })
-        ])
+    }
+
+    Promise.all([
+      services.getCurrentUser().catch(function () {
+        return null
+      }),
+      services.getProfile().catch(function () {
+        return null
+      }),
+      menuPromise,
+      services.getMyOrders().catch(function () {
+        return []
       })
+    ])
       .then(function (res) {
-        const orders = res[0] || []
+        const user = res[0] || null
         const profile = res[1]
-        const menu = self.data.menu
-        const myOrder = menu
-          ? orders.find(function (o) {
-              return o.menuId === menu.id && o.status !== 'cancelled'
-            }) || null
-          : null
+        const menu = res[2] || null
+        const orders = res[3] || []
+        self._user = user
+
+        if (!menu) {
+          self.setData({
+            menu: null,
+            items: [],
+            loggedIn: !!user,
+            missing: true,
+            loading: false
+          })
+          return
+        }
+
+        const myOrder = orders.find(function (o) {
+          return o.menuId === menu.id && o.status !== 'cancelled'
+        }) || null
         const targets = profile ? nutrition.calcTargets(profile) : null
-        self.setData({ myOrder: myOrder, targets: targets, loading: false })
-        self.recalc()
+        const parts = String(menu.date).split('-')
+
+        self.setData({
+          menuId: menu.id,
+          menu: menu,
+          loggedIn: !!user,
+          myOrder: myOrder,
+          targets: targets,
+          dateText: Number(parts[1]) + '月' + Number(parts[2]) + '日',
+          mealLabel: menu.mealLabel,
+          deadline: menu.deadline
+        })
+        self.applyDraft()
       })
       .catch(function (err) {
         self.setData({ loading: false, error: err.message || '加载失败' })
       })
   },
 
-  /** 根据已选菜品重算营养小计 */
-  recalc() {
-    const dishes = this.data.dishes
-    const selected = dishes.filter(function (d) {
-      return d.qty > 0
+  /** 按当前账号读取草稿并重算营养小计（登录返回后草稿会自动认领） */
+  applyDraft() {
+    const menu = this.data.menu
+    if (!menu) return
+    const dishMap = {}
+    ;(menu.dishes || []).forEach(function (d) {
+      dishMap[d.id] = d
     })
-    const summary = nutrition.sumNutrition(selected)
+
+    const picked = draft.load(menu.id, this._user)
+    const selected = []
+    picked.forEach(function (item) {
+      const dish = dishMap[item.dishId]
+      if (!dish) return
+      const qty = Math.max(1, Math.min(MAX_QTY, item.qty))
+      selected.push(Object.assign(dishUtil.decorate(dish), { qty: qty }))
+    })
+
+    this.recalc(selected)
+  },
+
+  recalc(selected) {
+    const menu = this.data.menu
+    const summary = selected.length ? nutrition.sumNutrition(selected) : zeroSummary()
     const targets = this.data.targets
     const compare = targets
-      ? nutrition.compareIntake(summary, targets).map(function (item) {
-          return Object.assign({}, item, {
-            barClass:
-              item.status === 'high'
-                ? 'progress-bar danger'
-                : item.status === 'low'
-                ? 'progress-bar warn'
-                : 'progress-bar'
+      ? nutrition
+          .compareIntake(summary, targets)
+          .filter(function (item) {
+            return item.key !== 'kcal'
           })
-        })
+          .map(function (item) {
+            const high = item.status === 'high'
+            return Object.assign({}, item, {
+              high: high,
+              tone: high ? 'danger' : 'normal',
+              note: high ? (item.key === 'sodium' ? '超出上限' : '高于全天参考') : '占全天 ' + item.percent + '%',
+              barClass: high ? 'progress-bar danger' : 'progress-bar'
+            })
+          })
       : []
     const conflicts = selected
       .filter(function (d) {
@@ -132,47 +167,50 @@ Page({
     const selectedCount = selected.reduce(function (sum, d) {
       return sum + d.qty
     }, 0)
+    const items = selected.map(function (d) {
+      return {
+        id: d.id,
+        name: d.name,
+        qty: d.qty,
+        portion: d.portion,
+        kcal: d.kcal,
+        subtotalKcal: Math.round(Number(d.kcal || 0) * d.qty),
+        imageSrc: d.imageSrc,
+        fallbackSrc: d.fallbackSrc,
+        imageKind: d.imageKind,
+        uploadSrc: d.uploadSrc,
+        foodSrc: d.foodSrc,
+        illustrationSrc: d.illustrationSrc
+      }
+    })
+
+    const myOrder = this.data.myOrder
+    const closed = !!menu.closed
+    const soldOut = !!menu.soldOut
+    const statusText = myOrder ? '已预订' : closed ? '已截止' : soldOut ? '已订满' : '可预订'
+    const canSubmit = !this.data.submitting && !!this.data.loggedIn && !myOrder && !closed && !soldOut && selectedCount > 0
+    let submitText = '确认提交订单'
+    if (this.data.submitting) submitText = '提交中…'
+    else if (myOrder) submitText = '该餐次已预订'
+    else if (closed) submitText = '已过订餐截止时间'
+    else if (soldOut) submitText = '该餐次已订满'
+    else if (!selectedCount) submitText = '还没有选菜'
+    else if (!this.data.loggedIn) submitText = '登录后提交订单'
+    else submitText = '确认提交订单（' + selectedCount + ' 份）'
 
     this.setData({
+      items: items,
       summary: summary,
       compare: compare,
       conflicts: conflicts,
-      selectedCount: selectedCount
+      conflictText: conflicts.join('、'),
+      selectedCount: selectedCount,
+      statusText: statusText,
+      canSubmit: canSubmit,
+      submitText: submitText,
+      loading: false,
+      error: ''
     })
-  },
-
-  onPickDate(e) {
-    this.setData({ currentDate: e.currentTarget.dataset.date }, this.load.bind(this))
-  },
-
-  onPickMeal(e) {
-    this.setData({ currentMeal: e.currentTarget.dataset.type }, this.load.bind(this))
-  },
-
-  onStep(e) {
-    const dataset = e.currentTarget.dataset
-    const id = dataset.id
-    const delta = Number(dataset.delta)
-    const dishes = this.data.dishes.map(function (d) {
-      if (d.id !== id) return d
-      const qty = Math.max(0, Math.min(MAX_QTY, d.qty + delta))
-      return Object.assign({}, d, { qty: qty })
-    })
-    this.setData({ dishes: dishes })
-    this.recalc()
-  },
-
-  onRetry() {
-    this.load()
-  },
-
-  /** 菜品图片加载失败时退化为 emoji 色块 */
-  onImageError(e) {
-    const id = e.currentTarget.dataset.id
-    const dishes = this.data.dishes.map(function (dish) {
-      return dish.id === id ? Object.assign({}, dish, { hasImage: false }) : dish
-    })
-    this.setData({ dishes: dishes })
   },
 
   onGoLogin() {
@@ -184,29 +222,69 @@ Page({
     wx.navigateTo({ url: '/pages/order-detail/order-detail?id=' + this.data.myOrder.id })
   },
 
+  onBackToCanteen() {
+    const pages = getCurrentPages()
+    if (pages.length > 1) {
+      wx.navigateBack()
+    } else {
+      wx.switchTab({ url: '/pages/index/index' })
+    }
+  },
+
+  onGoProfile() {
+    wx.navigateTo({ url: '/pages/profile/profile' })
+  },
+
+  /** 图片加载失败逐级降级：实拍图 → 本地写实图 → 分类插画 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const items = this.data.items.map(function (item) {
+      return item.id === id ? dishUtil.degradeImage(item) : item
+    })
+    this.setData({ items: items })
+  },
+
+  onRetry() {
+    this.load()
+  },
+
   onSubmit() {
     const self = this
-    const menu = this.data.menu
-    if (!menu || this.data.submitting) return
-    if (!this.data.loggedIn) {
+    const d = this.data
+    // 防重复提交：实例锁 + data 标记双重保护
+    if (this._locked || d.submitting) return
+    const menu = d.menu
+    if (!menu) return
+    if (d.myOrder) {
+      wx.showToast({ title: '该餐次已预订', icon: 'none' })
+      return
+    }
+    if (menu.closed) {
+      wx.showToast({ title: '该餐次已过订餐截止时间', icon: 'none' })
+      return
+    }
+    if (menu.soldOut) {
+      wx.showToast({ title: '该餐次已订满', icon: 'none' })
+      return
+    }
+    if (!d.selectedCount) {
+      wx.showToast({ title: '请先回食堂选择菜品', icon: 'none' })
+      return
+    }
+    if (!d.loggedIn) {
+      wx.showToast({ title: '请先登录', icon: 'none' })
       this.onGoLogin()
       return
     }
-    if (!this.data.selectedCount) {
-      wx.showToast({ title: '请先选择菜品', icon: 'none' })
-      return
-    }
-    const items = this.data.dishes
-      .filter(function (d) {
-        return d.qty > 0
-      })
-      .map(function (d) {
-        return { dishId: d.id, qty: d.qty }
-      })
 
-    this.setData({ submitting: true })
-    // 订阅授权必须在用户点击的同步链路里调用，所以放在下单请求之前；
-    // 未配置模板或用户拒绝都不影响下单。
+    const items = d.items.map(function (item) {
+      return { dishId: item.id, qty: item.qty }
+    })
+
+    this._locked = true
+    this.setData({ submitting: true, canSubmit: false, submitText: '提交中…' })
+
+    // 订阅授权必须在用户点击的同步链路里调用，放在下单请求之前；未配置或拒绝都不影响下单
     subscribe
       .request('orderReminder')
       .catch(function () {
@@ -216,15 +294,19 @@ Page({
         return services.createOrder({ menuId: menu.id, items: items })
       })
       .then(function (order) {
+        draft.remove(menu.id)
         wx.showToast({ title: '订餐成功', icon: 'success' })
         setTimeout(function () {
+          self._locked = false
           self.setData({ submitting: false })
           wx.redirectTo({ url: '/pages/order-detail/order-detail?id=' + order.id })
         }, 600)
       })
       .catch(function (err) {
+        self._locked = false
         self.setData({ submitting: false })
         wx.showToast({ title: err.message || '提交失败', icon: 'none' })
+        self.load()
       })
   }
 })

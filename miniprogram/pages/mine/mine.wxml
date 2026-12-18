@@ -1,68 +1,125 @@
-<view class="container">
-  <view wx:if="{{!loggedIn}}" class="card login-card">
-    <view class="card-title">欢迎使用职工膳食管理服务</view>
-    <view class="muted">登录后可订餐、查看取餐码与营养统计</view>
-    <view class="btn login-btn" bindtap="onGoLogin">去登录</view>
-  </view>
-
-  <block wx:else>
-    <view class="card user-card">
-      <view class="avatar">{{userInitial}}</view>
-      <view class="user-info">
-        <view class="user-name">
-          {{user.name}}
-          <text class="tag {{isAdmin ? 'tag-warn' : ''}}">{{roleLabel}}</text>
-        </view>
-        <view class="muted">{{user.dept}}</view>
+<view class="page mine-page">
+  <!-- 未登录 -->
+  <block wx:if="{{!loggedIn}}">
+    <view class="welcome-card">
+      <view class="welcome-mark">
+        <image class="welcome-leaf" src="/images/icons/leaf-white.png" mode="aspectFit" />
       </view>
+      <view class="welcome-title serif">企业职工膳食管理服务</view>
+      <view class="welcome-desc">看菜谱、订餐、取餐码、营养记录，一条线完成</view>
+      <view class="btn welcome-btn" bindtap="onGoLogin">登录 / 选择身份</view>
     </view>
 
-    <view class="section-title">常用</view>
-    <view class="card">
-      <view class="menu-item" bindtap="onOrders">
-        <text>我的订单</text>
-        <text class="arrow">&gt;</text>
-      </view>
-      <view class="menu-item" bindtap="onProfile">
-        <text>个人档案与过敏原</text>
-        <text class="arrow">&gt;</text>
-      </view>
-    </view>
-
-    <block wx:if="{{isAdmin}}">
-      <view class="section-title">食堂管理</view>
-      <view class="card">
-        <view class="menu-item" bindtap="onDishes">
-          <text>菜品库管理</text>
-          <text class="arrow">&gt;</text>
-        </view>
-        <view class="menu-item" bindtap="onPublish">
-          <text>发布菜谱</text>
-          <text class="arrow">&gt;</text>
-        </view>
-        <view class="menu-item" bindtap="onVerify">
-          <text>核销取餐码</text>
-          <text class="arrow">&gt;</text>
-        </view>
-        <view class="menu-item" bindtap="onStats">
-          <text>备餐与核销统计</text>
-          <text class="arrow">&gt;</text>
+    <view class="card list-card">
+      <view class="benefit-item">
+        <view class="benefit-dot"></view>
+        <view class="grow">
+          <view class="benefit-title">食堂订餐</view>
+          <view class="benefit-desc">按餐次挑选菜品，实时查看本餐营养小计</view>
         </view>
       </view>
-    </block>
-
-    <view class="card">
-      <!-- 角色由服务端判定时，"切换角色"没有意义，只在本地演示模式显示 -->
-      <view wx:if="{{!isCloud}}" class="menu-item" bindtap="onSwitchRole">
-        <text>切换角色（演示用）</text>
-        <text class="arrow">&gt;</text>
+      <view class="benefit-item">
+        <view class="benefit-dot"></view>
+        <view class="grow">
+          <view class="benefit-title">取餐码与二维码</view>
+          <view class="benefit-desc">下单即生成 6 位取餐码，到食堂出示核销</view>
+        </view>
       </view>
-      <view class="menu-item" bindtap="onLogout">
-        <text>退出登录</text>
-        <text class="arrow">&gt;</text>
+      <view class="benefit-item">
+        <view class="benefit-dot"></view>
+        <view class="grow">
+          <view class="benefit-title">营养与评价</view>
+          <view class="benefit-desc">核销后自动计入营养记录，可评价本餐口味</view>
+        </view>
       </view>
     </view>
   </block>
 
-  <view class="muted footer">版本 {{version}} · {{modeText}}</view>
+  <!-- 已登录 -->
+  <block wx:else>
+    <view class="profile-card">
+      <view class="avatar">{{userInitial}}</view>
+      <view class="profile-info">
+        <view class="profile-name-row">
+          <text class="profile-name serif">{{user.name}}</text>
+          <text class="tag {{isAdmin ? 'tag-accent' : ''}}">{{roleLabel}}</text>
+        </view>
+        <view class="profile-dept">{{user.dept || '未填写部门'}}</view>
+      </view>
+      <image class="profile-leaf" src="/images/icons/leaf-brand.png" mode="aspectFit" />
+    </view>
+
+    <view class="section-head">
+      <view class="section-title">常用</view>
+    </view>
+    <view class="list-panel">
+      <view class="list-row" bindtap="onOrders">
+        <view class="grow">
+          <view class="list-title">我的订单</view>
+          <view class="list-desc">取餐码、历史订单与本餐评价</view>
+        </view>
+        <text class="row-arrow">›</text>
+      </view>
+      <view class="list-row" bindtap="onProfile">
+        <view class="grow">
+          <view class="list-title">个人档案与过敏原</view>
+          <view class="list-desc">身高体重、活动量与过敏原设置</view>
+        </view>
+        <text class="row-arrow">›</text>
+      </view>
+    </view>
+
+    <block wx:if="{{isAdmin}}">
+      <view class="section-head">
+        <view class="section-title">食堂管理</view>
+        <view class="section-sub">管理员</view>
+      </view>
+      <view class="list-panel">
+        <view class="list-row" bindtap="onDishes">
+          <view class="grow">
+            <view class="list-title">菜品库管理</view>
+            <view class="list-desc">维护菜品营养与实拍图，停用而非删除</view>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+        <view class="list-row" bindtap="onPublish">
+          <view class="grow">
+            <view class="list-title">发布菜谱</view>
+            <view class="list-desc">按日期与餐次发布，设置截止时间与份数上限</view>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+        <view class="list-row" bindtap="onVerify">
+          <view class="grow">
+            <view class="list-title">核销取餐码</view>
+            <view class="list-desc">扫码核销，或手动输入 6 位取餐码</view>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+        <view class="list-row" bindtap="onStats">
+          <view class="grow">
+            <view class="list-title">备餐与核销统计</view>
+            <view class="list-desc">订单数、菜品份数、核销率与职工评价</view>
+          </view>
+          <text class="row-arrow">›</text>
+        </view>
+      </view>
+    </block>
+
+    <view class="account-panel">
+      <view wx:if="{{!isCloud}}" class="account-row" bindtap="onSwitchRole">
+        <text class="account-text">切换角色</text>
+        <view class="row-center">
+          <text class="muted-sm">演示用</text>
+          <text class="row-arrow">›</text>
+        </view>
+      </view>
+      <view class="account-row" bindtap="onLogout">
+        <text class="account-text">退出登录</text>
+        <text class="row-arrow">›</text>
+      </view>
+    </view>
+
+    <view class="footer">版本 {{version}} · {{modeText}}</view>
+  </block>
 </view>

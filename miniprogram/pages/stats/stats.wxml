@@ -1,78 +1,150 @@
-<view class="container">
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page stats-page">
+  <view wx:if="{{loading}}" class="loading">正在整理营养记录…</view>
 
   <view wx:elif="{{error}}" class="empty">
-    <view>{{error}}</view>
-    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">营养记录没加载出来</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
   </view>
 
   <view wx:elif="{{!loggedIn}}" class="empty">
-    <view>登录后可查看营养摄入统计</view>
-    <view class="btn retry" bindtap="onGoLogin">去登录</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">登录后查看营养记录</view>
+    <view class="empty-desc">食堂已核销订单的能量与营养素会自动汇总到这里</view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onGoLogin">去登录</view></view>
   </view>
 
-  <view wx:else>
-    <view class="card">
-      <view class="row">
-        <view class="card-title">今日摄入</view>
-        <view class="muted">{{today.date}}</view>
-      </view>
-      <view class="muted">推荐量依据：{{profileText}}</view>
-      <view class="muted link" bindtap="onGoProfile">去完善个人档案</view>
+  <block wx:else>
+    <view class="stats-head">
+      <view class="stats-eyebrow">今日食堂营养记录</view>
+      <view class="stats-date serif">{{dateLabel}}</view>
+    </view>
 
-      <view wx:if="{{!today.orderCount}}" class="notice">今日暂无已核销记录，管理员核销订单后自动计入统计。</view>
-      <view wx:if="{{pending.orderCount}}" class="notice notice-ok">
-        今日另有 {{pending.orderCount}} 单已预订未核销，约 {{pending.kcal}} kcal，核销后计入。
+    <!-- 今日能量总览 -->
+    <view class="hero-card {{hasToday ? '' : 'quiet'}}">
+      <view class="hero-top">
+        <text class="hero-label">已核销订单</text>
+        <text class="hero-count">{{today.orderCount}} 单</text>
       </view>
 
-      <view class="nutrient" wx:for="{{compare}}" wx:key="key">
-        <view class="row">
-          <view class="nutrient-label">{{item.label}}</view>
-          <view class="nutrient-value">
-            {{item.valueText}} / {{item.targetText}} {{item.unit}}
-            <text class="tag {{item.status === 'high' ? 'tag-danger' : (item.status === 'low' ? 'tag-warn' : '')}}">{{item.statusLabel}}</text>
-          </view>
+      <block wx:if="{{hasToday}}">
+        <view class="hero-energy">
+          <text class="hero-num">{{today.kcal}}</text>
+          <text class="hero-unit">kcal</text>
         </view>
-        <view class="progress">
-          <view class="{{item.barClass}}" style="width: {{item.barPercent}}%;"></view>
+        <view class="hero-caption">今日食堂摄入估算能量</view>
+        <view class="progress hero-progress">
+          <view class="progress-bar {{energyHigh ? 'accent' : ''}}" style="width: {{energyBarPercent}}%;"></view>
         </view>
+        <view class="hero-progress-row">
+          <text>占每日参考量 {{energyPercent}}%</text>
+          <text>每日参考 {{targets.kcal}} kcal</text>
+        </view>
+        <view wx:if="{{energyHigh}}" class="notice notice-warn">今日食堂摄入已超过个人档案估算的每日参考量，晚餐可适当清淡一些。</view>
+      </block>
+
+      <block wx:else>
+        <view class="hero-empty">
+          <view class="hero-empty-title">今日暂无已核销的食堂记录</view>
+          <view class="hero-empty-desc">取餐并由食堂管理员核销后，能量与营养素会自动计入这里。</view>
+        </view>
+      </block>
+
+      <view wx:if="{{pending.orderCount}}" class="pending-row">
+        <text class="pending-dot"></text>
+        <text>另有 {{pending.orderCount}} 单已预订未核销，约 {{pending.kcal}} kcal，核销后计入</text>
       </view>
     </view>
 
-    <view class="section-title">近 7 天能量摄入</view>
+    <!-- 四项营养素 -->
+    <block wx:if="{{hasToday}}">
+      <view class="section-head">
+        <view class="section-title">今日营养素</view>
+        <view class="section-sub">对比每日参考量</view>
+      </view>
+      <view class="card">
+        <view class="nutrient" wx:for="{{compare}}" wx:key="key">
+          <view class="nutrient-top">
+            <text class="nutrient-label">{{item.label}}</text>
+            <view class="nutrient-value">
+              <text class="nutrient-now">{{item.valueText}}</text>
+              <text class="nutrient-unit">{{item.unit}}</text>
+              <text class="nutrient-target">/ {{item.targetText}} {{item.unit}}</text>
+            </view>
+          </view>
+          <view class="progress">
+            <view class="{{item.barClass}}" style="width: {{item.barPercent}}%;"></view>
+          </view>
+          <view class="nutrient-foot {{item.high ? 'high' : ''}}">{{item.note}}</view>
+        </view>
+        <view class="notice">只统计食堂已核销订单。单餐与全天参考值对比仅作比例参考，不代表全天实际摄入，也不构成医疗建议。</view>
+      </view>
+    </block>
+
+    <view wx:else class="card no-data-card">
+      <view class="empty-title">还没有可评估的营养素数据</view>
+      <view class="empty-desc">核销后这里会展示蛋白质、脂肪、碳水与钠的摄入量，并与每日参考量对比。</view>
+    </view>
+
+    <!-- 近 7 天趋势 -->
+    <view class="section-head">
+      <view class="section-title">近 7 天能量摄入</view>
+      <view class="section-sub">单位 kcal</view>
+    </view>
     <view class="card">
       <view class="chart">
         <view class="bar-wrap" wx:for="{{days}}" wx:key="date">
-          <view class="bar-value">{{item.kcal}}</view>
-          <view class="bar {{item.isToday ? 'today' : ''}}" style="height: {{item.barHeight}}rpx;"></view>
+          <view class="bar-value {{item.kcal ? '' : 'zero'}}">{{item.kcal}}</view>
+          <view class="bar {{item.isToday ? 'today' : ''}} {{item.kcal ? '' : 'zero'}}" style="height: {{item.barHeight}}rpx;"></view>
           <view class="bar-label {{item.isToday ? 'today' : ''}}">{{item.label}}</view>
         </view>
       </view>
-      <view class="muted tip">每日推荐 {{targets.kcal}} kcal；柱高按近 7 天最大值与推荐值中的较大者归一化。</view>
+      <view class="muted tip">柱高按近 7 天最大值与每日参考值（{{targets.kcal}} kcal）中的较大者归一化。</view>
     </view>
 
-    <view class="section-title">今日三大营养素供能比</view>
-    <view class="card">
-      <view class="ratio-bar">
-        <view class="ratio-seg seg-protein" style="width: {{ratio.protein}}%;"></view>
-        <view class="ratio-seg seg-fat" style="width: {{ratio.fat}}%;"></view>
-        <view class="ratio-seg seg-carb" style="width: {{ratio.carb}}%;"></view>
-      </view>
-      <view class="legend">
-        <view class="legend-item">
-          <view class="dot seg-protein"></view>
-          <text class="muted">蛋白质 {{ratio.protein}}%（推荐 15%）</text>
-        </view>
-        <view class="legend-item">
-          <view class="dot seg-fat"></view>
-          <text class="muted">脂肪 {{ratio.fat}}%（推荐 25%）</text>
-        </view>
-        <view class="legend-item">
-          <view class="dot seg-carb"></view>
-          <text class="muted">碳水 {{ratio.carb}}%（推荐 60%）</text>
-        </view>
-      </view>
-      <view class="notice">统计口径：仅计入已核销订单，仅作参考值对比，不构成任何医疗建议。</view>
+    <!-- 供能比 -->
+    <view class="section-head">
+      <view class="section-title">今日三大营养素供能比</view>
+      <view class="section-sub">推荐 15% / 25% / 60%</view>
     </view>
-  </view>
+    <view class="card">
+      <block wx:if="{{hasToday}}">
+        <view class="ratio-bar">
+          <view class="ratio-seg seg-protein" style="width: {{ratio.protein}}%;"></view>
+          <view class="ratio-seg seg-fat" style="width: {{ratio.fat}}%;"></view>
+          <view class="ratio-seg seg-carb" style="width: {{ratio.carb}}%;"></view>
+        </view>
+        <view class="legend">
+          <view class="legend-item">
+            <view class="dot seg-protein"></view>
+            <text class="legend-name">蛋白质</text>
+            <text class="legend-val">{{ratio.protein}}%</text>
+            <text class="legend-ref">推荐 15%</text>
+          </view>
+          <view class="legend-item">
+            <view class="dot seg-fat"></view>
+            <text class="legend-name">脂肪</text>
+            <text class="legend-val">{{ratio.fat}}%</text>
+            <text class="legend-ref">推荐 25%</text>
+          </view>
+          <view class="legend-item">
+            <view class="dot seg-carb"></view>
+            <text class="legend-name">碳水</text>
+            <text class="legend-val">{{ratio.carb}}%</text>
+            <text class="legend-ref">推荐 60%</text>
+          </view>
+        </view>
+      </block>
+      <view wx:else class="muted">今日暂无已核销订单，核销后自动计算供能比。</view>
+      <view class="notice">统计口径：仅计入已核销订单；营养值为估算值，仅作参考值对比，不构成任何医疗建议。</view>
+    </view>
+
+    <!-- 参考值来源 -->
+    <view class="source-card">
+      <view class="source-title">参考值来源</view>
+      <view class="source-text">{{profileText}}</view>
+      <view class="source-link" bindtap="onGoProfile">{{profileComplete ? '查看个人档案' : '去完善个人档案'}} ›</view>
+    </view>
+  </block>
 </view>

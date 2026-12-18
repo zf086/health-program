@@ -1,4 +1,5 @@
 const services = require('../../services/index.js')
+const draft = require('../../utils/draft.js')
 
 /**
  * 登录页
@@ -40,6 +41,8 @@ Page({
       .then(function (user) {
         const app = getApp()
         if (app && app.globalData) app.globalData.user = user
+        // 登录前以游客身份选好的菜，全部认领到当前账号
+        draft.adoptGuest(user)
         wx.showToast({ title: '登录成功', icon: 'success' })
         setTimeout(function () {
           self.setData({ loading: false })

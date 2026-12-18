@@ -1,119 +1,116 @@
-<view class="container">
-  <scroll-view class="date-bar" scroll-x>
-    <view
-      class="date-chip {{item.date === currentDate ? 'active' : ''}}"
-      wx:for="{{dates}}"
-      wx:key="date"
-      data-date="{{item.date}}"
-      bindtap="onPickDate"
-    >
-      <view class="date-label">{{item.label}}</view>
-      <view class="date-week">{{item.weekday}}</view>
-    </view>
-  </scroll-view>
-
-  <view class="meal-tabs">
-    <view
-      class="meal-tab {{item.type === currentMeal ? 'active' : ''}}"
-      wx:for="{{mealTypes}}"
-      wx:key="type"
-      data-type="{{item.type}}"
-      bindtap="onPickMeal"
-    >{{item.label}}</view>
-  </view>
-
-  <view wx:if="{{loading}}" class="loading">加载中...</view>
+<view class="page confirm-page">
+  <view wx:if="{{loading}}" class="loading">正在核对订单…</view>
 
   <view wx:elif="{{error}}" class="empty">
-    <view>{{error}}</view>
-    <view class="btn btn-plain retry" bindtap="onRetry">重新加载</view>
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">订单信息没加载出来</view>
+    <view class="empty-desc">{{error}}</view>
+    <view class="empty-actions"><view class="btn btn-ghost btn-sm" bindtap="onRetry">重新加载</view></view>
   </view>
 
-  <view wx:elif="{{!menu}}" class="empty">该餐次暂未发布菜谱</view>
+  <view wx:elif="{{missing}}" class="empty">
+    <view class="empty-mark"><image class="empty-mark-icon" src="/images/icons/leaf-brand.png" mode="aspectFit" /></view>
+    <view class="empty-title">该餐次暂未开放订餐</view>
+    <view class="empty-desc">可能菜谱已下架或尚未发布，回食堂看看其他餐次吧</view>
+    <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen">回食堂选餐</view></view>
+  </view>
 
-  <view wx:else>
+  <block wx:else>
+    <!-- 抬头 -->
+    <view class="confirm-head">
+      <view class="confirm-date">{{dateText}} · {{mealLabel}}</view>
+      <view class="confirm-title serif">核对订单</view>
+      <view class="confirm-sub">订餐截止 {{deadline}} · <text class="confirm-status">{{statusText}}</text></view>
+    </view>
+
+    <!-- 状态提示 -->
+    <view wx:if="{{myOrder}}" class="notice notice-ok notice-row">
+      <text>你已预订该餐次，无需重复下单</text>
+      <text class="link" bindtap="onViewOrder">查看取餐码</text>
+    </view>
+    <view wx:elif="{{menu.closed}}" class="notice">该餐次已过订餐截止时间，可回食堂切换其他餐次</view>
+    <view wx:elif="{{menu.soldOut}}" class="notice notice-warn">该餐次名额已订满</view>
+    <view wx:if="{{!loggedIn}}" class="notice notice-row">
+      <text>登录后才能提交订单，已选菜品会为你保留</text>
+      <text class="link" bindtap="onGoLogin">去登录</text>
+    </view>
+
+    <!-- 已选菜品 -->
+    <view class="section-head">
+      <view class="section-title">已选菜品</view>
+      <view wx:if="{{!myOrder}}" class="section-sub link" bindtap="onBackToCanteen">返回修改</view>
+    </view>
+
+    <view wx:if="{{!items.length}}" class="card empty-card">
+      <view class="empty-title">还没有选菜</view>
+      <view class="empty-desc">回食堂首页，点菜品右侧的加号挑选本餐</view>
+      <view class="empty-actions"><view class="btn btn-sm" bindtap="onBackToCanteen">去食堂选菜</view></view>
+    </view>
+
+    <view wx:else class="card item-card">
+      <view class="item-row" wx:for="{{items}}" wx:key="id">
+        <view class="item-thumb">
+          <image
+            class="item-thumb-img"
+            src="{{item.imageSrc}}"
+            mode="aspectFill"
+            lazy-load="{{true}}"
+            data-id="{{item.id}}"
+            binderror="onImageError"
+          />
+        </view>
+        <view class="grow">
+          <view class="item-name">{{item.name}}</view>
+          <view class="item-meta">{{item.portion}} · 每份 {{item.kcal}} kcal</view>
+        </view>
+        <view class="item-right">
+          <view class="item-qty">× {{item.qty}}</view>
+          <view class="item-kcal">{{item.subtotalKcal}}<text class="item-kcal-unit">kcal</text></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 营养小计 -->
+    <view class="section-head">
+      <view class="section-title">本餐营养小计</view>
+      <view class="section-sub">估算值</view>
+    </view>
+
     <view class="card">
-      <view class="row">
-        <view class="card-title">{{menu.mealLabel}} · {{menu.date}}</view>
-        <view class="tag {{menu.closed ? 'tag-gray' : (menu.soldOut ? 'tag-danger' : '')}}">
-          {{menu.closed ? '已截止' : (menu.soldOut ? '已订满' : '可预订')}}
+      <view class="energy-block">
+        <view class="energy-label">本餐估算能量</view>
+        <view class="energy-row">
+          <text class="energy-num">{{summary.kcal}}</text>
+          <text class="energy-unit">kcal</text>
+        </view>
+        <view class="energy-sub">共 {{selectedCount}} 份菜品 · 数值为估算值，仅供膳食参考</view>
+      </view>
+
+      <view wx:if="{{compare.length}}" class="macro-grid">
+        <view class="macro-cell {{index > 0 ? 'sep' : ''}}" wx:for="{{compare}}" wx:key="key">
+          <view class="macro-val">{{item.valueText}}<text class="macro-unit">{{item.unit}}</text></view>
+          <view class="macro-label">{{item.label}}</view>
+          <view class="macro-note {{item.high ? 'high' : ''}}">{{item.note}}</view>
         </view>
       </view>
-      <view class="muted">订餐截止 {{menu.deadline}} · 已订 {{menu.reservedCount}}/{{menu.maxCount}} 份 · 每道菜最多 3 份</view>
-      <view wx:if="{{!loggedIn}}" class="notice notice-danger">
-        订餐需要先登录
-        <text class="link" bindtap="onGoLogin">去登录</text>
-      </view>
-      <view wx:if="{{myOrder}}" class="notice notice-ok">
-        该餐次你已预订
-        <text class="link" bindtap="onViewOrder">查看取餐码</text>
-      </view>
+
+      <view wx:if="{{targets}}" class="muted tip">参考量为个人档案估算的每日推荐摄入，本餐只占全天的一部分。</view>
+      <view wx:else class="muted tip">完善个人档案后，可对比每日推荐摄入量。<text class="link" bindtap="onGoProfile">去完善</text></view>
     </view>
 
-    <view class="section-title">选择菜品</view>
-
-    <view class="card dish-row" wx:for="{{dishes}}" wx:key="id">
-      <view class="dish-thumb" style="background-color: {{item.toneBg}};">
-        <image
-          wx:if="{{item.hasImage}}"
-          class="dish-thumb-img"
-          src="{{item.imageSrc}}"
-          mode="aspectFill"
-          lazy-load
-          data-id="{{item.id}}"
-          binderror="onImageError"
-        />
-        <text wx:else class="dish-emoji">{{item.emoji}}</text>
-      </view>
-      <view class="dish-info">
-        <view class="dish-name">
-          {{item.name}}
-          <text class="tag tag-gray">{{item.category}}</text>
-        </view>
-        <view class="muted">{{item.portion}} · {{item.kcal}} kcal · 钠 {{item.sodium}}mg</view>
-        <view wx:if="{{item.ratingCount}}" class="muted">★ {{item.ratingAvg}} · {{item.ratingCount}} 人评价</view>
-        <view wx:if="{{item.allergens.length}}" class="muted">
-          过敏原：{{item.allergens}}
-        </view>
-        <view wx:if="{{item.conflict}}" class="notice notice-danger">含你的过敏原：{{item.conflictText}}</view>
-      </view>
-      <view class="stepper">
-        <view class="step-btn {{item.qty === 0 ? 'disabled' : ''}}" data-id="{{item.id}}" data-delta="-1" bindtap="onStep">-</view>
-        <view class="step-num">{{item.qty}}</view>
-        <view class="step-btn {{item.qty >= 3 ? 'disabled' : ''}}" data-id="{{item.id}}" data-delta="1" bindtap="onStep">+</view>
-      </view>
+    <!-- 过敏原提醒 -->
+    <view wx:if="{{conflicts.length}}" class="conflict-card">
+      <view class="conflict-title">过敏原提醒</view>
+      <view class="conflict-text">已选菜品含你的过敏原：{{conflictText}}。食堂按固定菜单备餐，请确认后再下单。</view>
     </view>
 
-    <view class="section-title">本餐营养小计</view>
+    <view class="muted foot-note">提交后系统生成 6 位取餐码与二维码，取餐时向食堂出示即可。</view>
+  </block>
 
-    <view class="card">
-      <view wx:if="{{!selectedCount}}" class="muted">尚未选择菜品</view>
-      <block wx:else>
-        <view class="nutrient" wx:for="{{compare}}" wx:key="key">
-          <view class="row">
-            <view class="nutrient-label">{{item.label}}</view>
-            <view class="nutrient-value">
-              {{item.valueText}} / {{item.targetText}} {{item.unit}}
-              <text class="tag {{item.status === 'high' ? 'tag-danger' : (item.status === 'low' ? 'tag-warn' : '')}}">{{item.statusLabel}}</text>
-            </view>
-          </view>
-          <view class="progress">
-            <view class="{{item.barClass}}" style="width: {{item.barPercent}}%;"></view>
-          </view>
-        </view>
-        <view class="muted tip">对比基准为你的每日推荐摄入量，本餐仅占其中一部分。</view>
-      </block>
-
-      <view wx:if="{{conflicts.length}}" class="notice notice-danger">
-        已选菜品含你的过敏原：{{conflicts}}
-      </view>
-    </view>
-
-    <view class="safe-bottom">
-      <view
-        class="btn {{!loggedIn || myOrder || menu.closed || menu.soldOut || !selectedCount || submitting ? 'disabled' : ''}}"
-        bindtap="onSubmit"
-      >{{myOrder ? '已预订' : (menu.closed ? '已截止' : (menu.soldOut ? '已订满' : (submitting ? '提交中...' : '提交订餐（' + selectedCount + ' 份）')))}}</view>
-    </view>
+  <!-- 底部提交栏 -->
+  <view wx:if="{{!loading && !error && !missing}}" class="submit-bar">
+    <view wx:if="{{myOrder}}" class="btn" bindtap="onViewOrder">查看取餐码</view>
+    <view wx:elif="{{submitting}}" class="btn disabled">提交中…</view>
+    <view wx:else class="btn {{canSubmit ? '' : 'disabled'}}" bindtap="onSubmit">{{submitText}}</view>
   </view>
 </view>

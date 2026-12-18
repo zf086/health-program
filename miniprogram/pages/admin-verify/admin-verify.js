@@ -1,7 +1,7 @@
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
 
-const STATUS_TEXT = { reserved: '待取餐', completed: '已完成', cancelled: '已取消' }
+const STATUS_TEXT = { reserved: '待取餐', completed: '已核销', cancelled: '已取消' }
 
 /**
  * 从扫码结果里解析取餐码

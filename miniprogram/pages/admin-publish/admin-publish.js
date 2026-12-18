@@ -105,6 +105,19 @@ Page({
     this.setData({ dishes: dishes, selectedCount: count })
   },
 
+  /** 图片加载失败逐级降级：实拍图 → 本地写实图（示意图）→ 分类插画 */
+  onImageError(e) {
+    const id = e.currentTarget.dataset.id
+    const dishes = this.data.dishes.map(function (dish) {
+      return dish.id === id ? dishUtil.degradeImage(dish) : dish
+    })
+    this.setData({ dishes: dishes })
+  },
+
+  onRetry() {
+    this.load()
+  },
+
   onSubmit() {
     const self = this
     const dishIds = this.data.dishes
