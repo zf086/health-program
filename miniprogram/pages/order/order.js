@@ -1,3 +1,4 @@
+const demoSpace = require('../../utils/demo-space.js')
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
 const nutrition = require('../../utils/nutrition.js')
@@ -241,7 +242,7 @@ Page({
     const menu = this.data.menu
     if (menu) {
       try {
-        wx.setStorageSync('canteen_home_focus', { date: menu.date, mealType: menu.mealType })
+        wx.setStorageSync(demoSpace + 'canteen_home_focus', { date: menu.date, mealType: menu.mealType })
       } catch (err) {
         // 存储失败时退化为普通返回
       }

@@ -1,41 +1,25 @@
 {
+  "description": "企业职工膳食管理服务小程序 · 本地演示",
   "miniprogramRoot": "miniprogram/",
-  "cloudfunctionRoot": "cloudfunctions/",
-  "appid": "wx9e71f86e29c469c5",
-  "projectname": "health-miniprogram",
   "compileType": "miniprogram",
-  "libVersion": "3.5.5",
+  "projectname": "health-weekend-demo",
+  "appid": "touristappid",
   "setting": {
-    "urlCheck": false,
     "es6": true,
-    "enhance": true,
     "postcss": true,
     "minified": true,
-    "coverView": true,
-    "nodeModules": false,
-    "packNpmManually": false,
-    "showShadowRootInWxmlPanel": true,
-    "compileWorklet": false,
-    "uglifyFileName": false,
-    "uploadWithSourceMap": true,
-    "packNpmRelationList": [],
-    "minifyWXSS": true,
-    "minifyWXML": true,
-    "localPlugins": false,
-    "disableUseStrict": false,
-    "useCompilerPlugins": false,
-    "condition": false,
-    "babelSetting": {
-      "ignore": [],
-      "disablePlugins": [],
-      "outputPath": ""
+    "urlCheck": true,
+    "enhance": true
+  },
+  "condition": {
+    "miniprogram": {
+      "list": [
+        {
+          "name": "排练（独立数据）",
+          "pathName": "pages/index/index",
+          "query": "rehearsal=1"
+        }
+      ]
     }
-  },
-  "condition": {},
-  "simulatorPluginLibVersion": {},
-  "packOptions": {
-    "ignore": [],
-    "include": []
-  },
-  "editorSetting": {}
+  }
 }

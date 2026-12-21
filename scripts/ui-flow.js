@@ -86,6 +86,7 @@ const MP = path.join(ROOT, 'miniprogram')
 const appConfig = require(path.join(MP, 'config.js'))
 appConfig.USE_CLOUD = false
 
+const demoSpace = require('../miniprogram/utils/demo-space.js')
 const services = require(path.join(MP, 'services', 'index.js'))
 const dateUtil = require(path.join(MP, 'utils', 'date.js'))
 const dishUtil = require(path.join(MP, 'utils', 'dish.js'))
@@ -179,7 +180,7 @@ function last(list) {
 }
 
 function draftKey(menuId) {
-  return 'canteen_draft_v1:' + menuId
+  return demoSpace + 'canteen_draft_v1:' + menuId
 }
 
 function expectedKcal(dishes) {
@@ -554,18 +555,18 @@ async function main() {
   mineStaff.onLogout()
   await wait(40)
   eq('我的页：退出登录后 loggedIn 为 false', mineStaff.data.loggedIn, false)
-  const leftover = Array.from(storage.keys()).filter(function (k) { return k.indexOf('canteen_draft_v1:') === 0 })
+  const leftover = Array.from(storage.keys()).filter(function (k) { return k.indexOf(demoSpace + 'canteen_draft_v1:') === 0 })
   eq('我的页：退出登录清理当前账号草稿', leftover.length, 0)
 
   /* ========== 8. 已截止 / 已订满不可操作（仅改内存里的 Mock 数据，不碰云端） ========== */
   await services.login('staff', '')
   const closedMenuId = 'menu_' + today + '_dinner'
-  const storedMenus = wx.getStorageSync('mvp_menus') || []
+  const storedMenus = wx.getStorageSync(demoSpace + 'mvp_menus') || []
   const todayDinner = storedMenus.find(function (m) { return m.id === closedMenuId })
   const breakfastMenu = storedMenus.find(function (m) { return m.id === breakfastMenuId })
   todayDinner.deadline = '00:01' // 今天 00:01 已过 → 已截止
   breakfastMenu.maxCount = 0 // 份数上限 0 → 已订满
-  wx.setStorageSync('mvp_menus', storedMenus)
+  wx.setStorageSync(demoSpace + 'mvp_menus', storedMenus)
 
   const homeState = openPage('index/index')
   homeState.onShow()
@@ -595,11 +596,11 @@ async function main() {
 
   /* ========== 8.5 登录页批量认领游客草稿（draft.adoptGuest） ========== */
   draft.save('menu_test_lunch', null, [{ dishId: 'd01', qty: 2 }])
-  eq('认领前：草稿属于游客', wx.getStorageSync('canteen_draft_v1:menu_test_lunch').owner, 'guest')
+  eq('认领前：草稿属于游客', wx.getStorageSync(demoSpace + 'canteen_draft_v1:menu_test_lunch').owner, 'guest')
   draft.adoptGuest({ openid: 'mock_admin_01' })
-  eq('认领后：游客草稿批量归属当前登录账号', wx.getStorageSync('canteen_draft_v1:menu_test_lunch').owner, 'mock_admin_01')
+  eq('认领后：游客草稿批量归属当前登录账号', wx.getStorageSync(demoSpace + 'canteen_draft_v1:menu_test_lunch').owner, 'mock_admin_01')
   draft.clearOwner({ openid: 'mock_admin_01' })
-  eq('清理后：该账号草稿被移除', wx.getStorageSync('canteen_draft_v1:menu_test_lunch'), '')
+  eq('清理后：该账号草稿被移除', wx.getStorageSync(demoSpace + 'canteen_draft_v1:menu_test_lunch'), '')
 
   /* ========== 9. 营养状态文案不含「偏低」 ========== */
   const lowIntake = { kcal: 300, protein: 10, fat: 8, carb: 40, sodium: 300 }
@@ -613,12 +614,12 @@ async function main() {
   /* ========== 10. 第二轮优化回归：可靠性修复（Q1-Q7）与新增交互 ========== */
 
   // 恢复第 8 节为测试改动的内存菜谱（仅在本地 Mock 存储中操作）
-  const menusReset = wx.getStorageSync('mvp_menus') || []
+  const menusReset = wx.getStorageSync(demoSpace + 'mvp_menus') || []
   const resetDinner = menusReset.find(function (m) { return m.id === closedMenuId })
   const resetBreakfast = menusReset.find(function (m) { return m.id === breakfastMenuId })
   if (resetDinner) resetDinner.deadline = '17:30'
   if (resetBreakfast) resetBreakfast.maxCount = 80
-  wx.setStorageSync('mvp_menus', menusReset)
+  wx.setStorageSync(demoSpace + 'mvp_menus', menusReset)
 
   await services.logout()
   await services.login('staff', '')
@@ -813,7 +814,7 @@ async function main() {
   editConfirm.onShow()
   await wait(50)
   editConfirm.onEditItems()
-  const focus = wx.getStorageSync('canteen_home_focus')
+  const focus = wx.getStorageSync(demoSpace + 'canteen_home_focus')
   eq('确认页：修改菜品记录目标日期', focus && focus.date, tomorrow)
   eq('确认页：修改菜品记录目标餐次', focus && focus.mealType, 'lunch')
   const homeFocus = openPage('index/index')
@@ -822,12 +823,12 @@ async function main() {
   eq('首页：从确认页返回后保持日期', homeFocus.data.currentDate, tomorrow)
   eq('首页：从确认页返回后保持餐次', homeFocus.data.currentMeal, 'lunch')
   eq('首页：从确认页返回后保留已选数量', homeFocus.data.selectedCount, 2)
-  eq('首页：恢复后清理目标标记', wx.getStorageSync('canteen_home_focus'), '')
+  eq('首页：恢复后清理目标标记', wx.getStorageSync(demoSpace + 'canteen_home_focus'), '')
   draft.remove(lunchMenuId)
 
   /* 10.6 首页：未发布菜谱提供下一可订餐次入口 */
-  const menusTmp = wx.getStorageSync('mvp_menus') || []
-  wx.setStorageSync('mvp_menus', menusTmp.filter(function (m) { return m.id !== breakfastMenuId }))
+  const menusTmp = wx.getStorageSync(demoSpace + 'mvp_menus') || []
+  wx.setStorageSync(demoSpace + 'mvp_menus', menusTmp.filter(function (m) { return m.id !== breakfastMenuId }))
   const homeUnpub = openPage('index/index')
   homeUnpub.onShow()
   await wait(40)
@@ -843,7 +844,7 @@ async function main() {
   await wait(40)
   eq('首页：点击快捷入口切到可订餐次', homeUnpub.data.currentMeal, nextMealType)
   ok('首页：快捷入口切到的餐次有菜单', !!homeUnpub.data.menu)
-  wx.setStorageSync('mvp_menus', menusTmp)
+  wx.setStorageSync(demoSpace + 'mvp_menus', menusTmp)
 
   /* 10.7 我的订单：状态筛选、本地分批与下拉刷新 */
   const filterOrderReserved = await services.createOrder({ menuId: breakfastMenuId, items: [{ dishId: 'd05', qty: 1 }] })
@@ -973,10 +974,10 @@ async function main() {
   eq('核销页：查无订单进入明确的无结果状态', verify.data.queryState, 'notFound')
   includes('核销页：查无订单提示文案', verify.data.queryError, '未找到')
 
-  const storedOrders = wx.getStorageSync('mvp_orders') || []
+  const storedOrders = wx.getStorageSync(demoSpace + 'mvp_orders') || []
   const zeroOrder = storedOrders.find(function (o) { return o.id === filterOrderReserved.id })
   zeroOrder.pickupCode = '012345'
-  wx.setStorageSync('mvp_orders', storedOrders)
+  wx.setStorageSync(demoSpace + 'mvp_orders', storedOrders)
   verify.onInput({ detail: { value: '012345' } })
   verify.onQuery()
   await wait(50)

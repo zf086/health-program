@@ -6,6 +6,8 @@
  * 2. 数据码字：手工推导的期望值（字节模式 + 终止符 + 填充）
  * 3. 纠错码字：整段码字多项式在 α^1..α^10 处的值必须为 0（RS 码的根）
  * 4. 格式信息：反解出纠错等级与掩码，重算 BCH 后必须与写入值一致
+ * 5. 容量边界：版本 1-M 字节模式有效载荷最多 14 字节（14 字节可生成、15/16 字节拒绝）；
+ *    六位数字取餐码（含前导零）正常生成
  *
  * 用法：node scripts/qr-selftest.js
  */
@@ -244,6 +246,62 @@ function main() {
     threw = true
   }
   check('超长内容抛错', threw)
+
+  // 容量边界：16 个数据码字扣除 4 位模式指示与 8 位长度字段，字节模式最多 14 字节有效载荷
+  let maxPayloadOk = false
+  try {
+    const maxPayload = qr.create('12345678901234')
+    maxPayloadOk =
+      maxPayload.size === SIZE &&
+      maxPayload.modules.length === SIZE &&
+      maxPayload.modules.every(function (row) {
+        return row.length === SIZE
+      }) &&
+      Number.isInteger(maxPayload.mask) &&
+      maxPayload.mask >= 0 &&
+      maxPayload.mask <= 7
+  } catch (err) {
+    maxPayloadOk = false
+  }
+  check('14 字节内容正常生成（容量上限）', maxPayloadOk)
+
+  let threw15 = false
+  try {
+    qr.create('123456789012345')
+  } catch (err) {
+    threw15 = true
+  }
+  check('15 字节内容拒绝生成', threw15)
+
+  let threw16 = false
+  try {
+    qr.create('1234567890123456')
+  } catch (err) {
+    threw16 = true
+  }
+  check('16 字节内容拒绝生成', threw16)
+
+  // 六位数字取餐码（含前导零）按字符串编码，结果应与 123456 不同
+  let codeOk = false
+  try {
+    const leading = qr.create('001234')
+    const normal = qr.create(text)
+    const same = leading.modules.every(function (row, y) {
+      return row.every(function (v, x) {
+        return v === normal.modules[y][x]
+      })
+    })
+    codeOk =
+      leading.size === SIZE &&
+      leading.modules.length === SIZE &&
+      Number.isInteger(leading.mask) &&
+      leading.mask >= 0 &&
+      leading.mask <= 7 &&
+      !same
+  } catch (err) {
+    codeOk = false
+  }
+  check('六位数字取餐码正常生成（保留前导零）', codeOk)
 
   console.log('QR 自检：通过 ' + passed + ' 项' + (failures.length ? '，失败 ' + failures.length + ' 项' : ''))
   failures.forEach(function (f) {

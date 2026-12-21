@@ -31,8 +31,8 @@
           <view class="btn btn-soft btn-sm" bindtap="onPickImage" hover-class="tap-press">{{form.image ? '更换图片' : '选择图片'}}</view>
           <view wx:if="{{form.image}}" class="btn btn-mute btn-sm" bindtap="onRemoveImage" hover-class="tap-press">移除图片</view>
           <view wx:if="{{imageText}}" class="muted-sm image-hint">当前 {{imageText}}</view>
-          <view wx:if="{{previewBroken}}" class="image-error-hint">实拍图加载失败（临时链接可能已过期），当前预览为兜底图；已上传的图片不会被清除，可重新上传。</view>
-          <view wx:else class="muted-sm image-hint">不传图片时，列表按下面的兜底图展示，不会出现破图。</view>
+          <view wx:if="{{previewBroken}}" class="image-error-hint">实拍图暂时加载失败，当前显示备用示意图；已上传的图片不会丢失，可重新上传。</view>
+          <view wx:else class="muted-sm image-hint">不上传图片时，将自动使用备用示意图或插画展示，不会出现图片破损。</view>
         </view>
       </view>
 
@@ -42,7 +42,7 @@
         </view>
         <view class="grow">
           <view class="fallback-title">未上传实拍图时的展示：{{fallbackLabel}}</view>
-          <view class="fallback-desc">{{fallbackIsFood ? '已按菜名匹配到本地写实菜品图（示意图）；上传实拍图后会自动优先显示实拍图。' : '该菜名暂无写实菜品图，将使用分类插画兜底；上传实拍图后会自动优先显示实拍图。'}}</view>
+          <view class="fallback-desc">{{fallbackIsFood ? '已按菜名匹配到本地示意图；上传实拍图后会自动优先显示实拍图。' : '该菜名暂无匹配的示意图，将使用分类插画展示；上传实拍图后会自动优先显示实拍图。'}}</view>
         </view>
       </view>
     </view>

@@ -39,7 +39,7 @@
         />
       </view>
       <view wx:if="{{inputError}}" class="input-error">{{inputError}}</view>
-      <view class="muted-sm code-hint">取餐码按字符串处理，以 0 开头的 6 位数字也能正常查询。</view>
+      <view class="muted-sm code-hint">请输入完整的6位取餐码，包括开头的0。</view>
       <view class="btn btn-soft query-btn {{querying ? 'disabled' : ''}}" bindtap="onQuery" hover-class="tap-press">{{querying ? '查询中…' : '查询订单'}}</view>
     </view>
 

@@ -23,7 +23,7 @@
 
     <block wx:else>
       <view class="login-card-title">选择登录身份</view>
-      <view class="card-sub">当前为本地演示模式，无需真实授权。正式环境（云开发）改为微信一键登录，角色由服务端判定。</view>
+      <view class="card-sub">当前为本地演示模式，无需真实授权；正式环境使用微信登录，身份由食堂管理员分配。</view>
 
       <view class="form-item">
         <view class="form-label">姓名（选填）</view>

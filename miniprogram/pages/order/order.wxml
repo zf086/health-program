@@ -23,6 +23,12 @@
       <view class="confirm-sub">核对已选菜品与本餐营养估算</view>
     </view>
 
+    <!-- 过敏原提醒：紧接日期餐次信息、位于已选菜品上方；无冲突时不渲染 -->
+    <view wx:if="{{conflicts.length}}" class="notice notice-warn conflict-notice">
+      <view class="conflict-title">过敏原提醒</view>
+      <view class="conflict-text">已选菜品含你的过敏原：{{conflictText}}。食堂按固定菜单备餐，请确认后再下单。</view>
+    </view>
+
     <!-- 状态提示 -->
     <view wx:if="{{myOrder}}" class="notice notice-ok">你已预订该餐次，无需重复下单，可在下方查看取餐码</view>
     <view wx:elif="{{menu.closed}}" class="notice">该餐次已过订餐截止时间，可回食堂切换其他餐次</view>
@@ -98,12 +104,6 @@
 
       <view wx:if="{{targets}}" class="muted tip">参考量为个人档案估算的每日推荐摄入，本餐只占全天的一部分。</view>
       <view wx:else class="muted tip">完善个人档案后，可对比每日推荐摄入量。<text class="link link-hit" bindtap="onGoProfile" hover-class="tap-press">去完善</text></view>
-    </view>
-
-    <!-- 过敏原提醒 -->
-    <view wx:if="{{conflicts.length}}" class="conflict-card">
-      <view class="conflict-title">过敏原提醒</view>
-      <view class="conflict-text">已选菜品含你的过敏原：{{conflictText}}。食堂按固定菜单备餐，请确认后再下单。</view>
     </view>
 
     <view class="muted foot-note">提交后系统生成 6 位取餐码与二维码，取餐时向食堂出示即可。</view>

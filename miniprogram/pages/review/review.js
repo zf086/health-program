@@ -31,7 +31,7 @@ Page({
   load() {
     const self = this
     if (!this.data.orderId) {
-      this.setData({ loading: false, error: '缺少订单参数' })
+      this.setData({ loading: false, error: '订单信息不完整，请返回重新打开' })
       return
     }
     this.setData({ loading: true, error: '' })

@@ -8,10 +8,9 @@
 
 const config = require('../config.js')
 const mock = require('./mock.js')
-const cloud = require('./cloud.js')
 const seed = require('./seed.js')
 
-const adapter = config.USE_CLOUD ? cloud : mock
+const adapter = mock
 
 const METHODS = [
   'init',
@@ -59,7 +58,7 @@ function wrap(name) {
 }
 
 const api = {
-  isCloud: config.USE_CLOUD,
+  isCloud: false,
   version: config.VERSION,
   CATEGORIES: seed.CATEGORIES,
   ALLERGEN_OPTIONS: seed.ALLERGEN_OPTIONS

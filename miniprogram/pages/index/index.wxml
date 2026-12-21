@@ -135,7 +135,8 @@
               <view class="dish-arrow {{item.expanded ? 'up' : ''}}"></view>
             </view>
 
-            <view class="dish-action">
+            <!-- 已预订时整行不再显示右侧操作区，避免逐菜重复「已预订」并留下空白列 -->
+            <view wx:if="{{!reserved}}" class="dish-action">
               <block wx:if="{{canOrder}}">
                 <view
                   wx:if="{{item.qty > 0}}"
@@ -154,7 +155,6 @@
                   hover-class="tap-press"
                 ><view class="qty-btn qty-plus {{item.qty >= 3 ? 'disabled' : ''}}"><text class="qty-sign">+</text></view></view>
               </block>
-              <text wx:elif="{{reserved}}" class="dish-state">已预订</text>
               <text wx:else class="dish-state">{{closed ? '已截止' : '已订满'}}</text>
             </view>
           </view>

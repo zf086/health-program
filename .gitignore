@@ -1,14 +1,27 @@
-node_modules/
+# 微信开发者工具与本机依赖
 project.private.config.json
-.DS_Store
-*.log
+/miniprogram/project.config.json
+node_modules/
 miniprogram_npm/
-
-# 项目应从仓库根目录导入（根目录 project.config.json 已配置 miniprogramRoot）。
-# 若误从 miniprogram 子目录导入，开发者工具会在该目录生成自己的 project.config.json，
-# 其 AppID 与根目录不一致，不应提交。
-miniprogram/project.config.json
-
-
-# 本地临时文件（预览图渲染、二维码矩阵等中间产物）
 .tmp/
+*.log
+.DS_Store
+Thumbs.db
+.env
+.env.*
+*.pem
+*.key
+
+# 个人答辩材料和本机导出文件
+/docs/毕业设计技术架构与核心代码说明.md
+/docs/毕业答辩演示操作指南.md
+/docs/毕业答辩常见问题与参考回答.md
+/docs/毕业答辩现场速查卡.md
+/docs/研究背景说明.md
+*.ppt
+*.pptx
+*.doc
+*.docx
+*.pdf
+*.zip
+*.patch

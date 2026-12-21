@@ -84,7 +84,7 @@
           <view wx:if="{{item.tags.length}}" class="review-tags">{{item.tags}}</view>
           <view wx:if="{{item.content}}" class="review-text">{{item.content}}</view>
         </view>
-        <view class="notice">以上为整单评价的平均分与标签分布，不能准确归因到单道菜品；菜品级口味分析需要云端聚合能力，本轮暂不实现。</view>
+        <view class="notice">以上为整单评价的平均分与标签分布，不能准确归因到单道菜品，因此不做菜品级口味分析。</view>
       </view>
     </block>
 

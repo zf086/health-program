@@ -8,19 +8,20 @@
  * 这里仅用于演示，所以把校验写在同一套业务规则里，方便对照。
  */
 
+const demoSpace = require('../utils/demo-space.js')
 const dateUtil = require('../utils/date.js')
 const nutrition = require('../utils/nutrition.js')
 const reviewUtil = require('../utils/review.js')
 const seed = require('./seed.js')
 
 const K = {
-  seeded: 'mvp_seeded_v2',
-  users: 'mvp_users',
-  dishes: 'mvp_dishes',
-  menus: 'mvp_menus',
-  orders: 'mvp_orders',
-  reviews: 'mvp_reviews',
-  session: 'mvp_session'
+  seeded: demoSpace + 'mvp_seeded_v2',
+  users: demoSpace + 'mvp_users',
+  dishes: demoSpace + 'mvp_dishes',
+  menus: demoSpace + 'mvp_menus',
+  orders: demoSpace + 'mvp_orders',
+  reviews: demoSpace + 'mvp_reviews',
+  session: demoSpace + 'mvp_session'
 }
 
 const MAX_QTY_PER_DISH = 3
@@ -90,7 +91,6 @@ function ensureSeed() {
       })
     })
   }
-  write(K.menus, menus)
   write(K.users, seed.USERS.map(function (u) { return Object.assign({}, u) }))
 
   const orders = []
@@ -104,6 +104,21 @@ function ensureSeed() {
     })
   }
   orders.push(buildOrder('mock_staff_01', base, 'lunch', demoItems('lunch', 2), 'reserved', usedCodes))
+
+  // 预置订单可能引用不在默认菜谱模板中的菜品（如午餐的杂粮饭 d02）：
+  // 只给本次初始化生成的 Mock 菜谱副本补齐缺失菜品 ID，不改 seed 模板，也不影响后续业务逻辑。
+  const menuByDateMeal = {}
+  menus.forEach(function (menu) {
+    menuByDateMeal[menu.date + '|' + menu.mealType] = menu
+  })
+  orders.forEach(function (order) {
+    const menu = menuByDateMeal[order.date + '|' + order.mealType]
+    if (!menu) return
+    order.items.forEach(function (item) {
+      if (menu.dishIds.indexOf(item.dishId) < 0) menu.dishIds.push(item.dishId)
+    })
+  })
+  write(K.menus, menus)
   write(K.orders, orders)
   // 种子里已有订单，按实际订单数对齐防超卖计数
   syncMenuCounters()

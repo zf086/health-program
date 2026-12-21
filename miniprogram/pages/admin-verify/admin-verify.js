@@ -94,19 +94,31 @@ Page({
     wx.navigateTo({ url: '/pages/login/login' })
   },
 
+  // 修改取餐码或清空时，之前查询的结果立即失效，包括还在返回途中的请求。
+  invalidateLookup() {
+    this._lookupId = (this._lookupId || 0) + 1
+    this.setData({
+      order: null, statusText: '', itemText: '', createdText: '', verifiedText: '',
+      querying: false, queryState: '', queryError: '', inputError: '', verifyError: ''
+    })
+  },
+
   onInput(e) {
+    if (this.data.verifying || this.data.scanning) return this.data.code
     // 只保留数字、最多 6 位；按字符串保存，保留前导零
     const cleaned = String((e.detail && e.detail.value) || '')
       .replace(/\D/g, '')
       .slice(0, 6)
-    this.setData({ code: cleaned, inputError: '', queryState: '', queryError: '', verifyError: '' })
+    if (cleaned !== this.data.code) this.invalidateLookup()
+    this.setData({ code: cleaned, inputError: '' })
     return cleaned
   },
 
   /** 扫码：需要相机权限，用户在隐私保护指引中同意过摄像头用途 */
   onScan() {
     const self = this
-    if (this.data.scanning) return
+    if (this.data.scanning || this.data.verifying) return
+    this.invalidateLookup()
     this.setData({ scanning: true })
     wx.scanCode({
       onlyFromCamera: false,
@@ -144,6 +156,7 @@ Page({
   },
 
   query(rawCode) {
+    if (this.data.verifying || this.data.scanning) return
     const self = this
     const code = String(rawCode == null ? this.data.code : rawCode).trim()
     if (!code) {
@@ -156,22 +169,17 @@ Page({
       wx.showToast({ title: '请输入 6 位数字取餐码', icon: 'none' })
       return
     }
-    if (this.data.querying) return
-    this.setData({
-      querying: true,
-      order: null,
-      statusText: '',
-      itemText: '',
-      createdText: '',
-      verifiedText: '',
-      inputError: '',
-      queryState: '',
-      queryError: '',
-      verifyError: ''
-    })
+    if (this.data.querying && this.data.code === code) return
+    this.invalidateLookup()
+    const lookupId = this._lookupId
+    this.setData({ code: code, querying: true })
     services
       .lookupOrder(code)
       .then(function (order) {
+        if (self._lookupId !== lookupId) return
+        if (!order || String(order.pickupCode) !== code) {
+          throw new Error('查询结果与取餐码不一致，请重新查询')
+        }
         self.setData({
           code: String(order.pickupCode || code),
           order: order,
@@ -188,6 +196,7 @@ Page({
         })
       })
       .catch(function (err) {
+        if (self._lookupId !== lookupId) return
         const message = String((err && err.message) || '')
         const notFound = /无效|不存在|未找到/.test(message)
         self.setData({
@@ -203,14 +212,15 @@ Page({
 
   onVerify() {
     const self = this
-    if (this.data.verifying) return
+    if (this.data.verifying || this.data.scanning || this.data.querying) return
     const code = String(this.data.code || '').trim()
     if (!CODE_RE.test(code)) {
       this.setData({ inputError: '取餐码应为 6 位数字，请核对后重试' })
       wx.showToast({ title: '请输入 6 位数字取餐码', icon: 'none' })
       return
     }
-    if (!this.data.order || this.data.order.status !== 'reserved') {
+    if (this.data.queryState !== 'found' || !this.data.order ||
+        this.data.order.status !== 'reserved' || String(this.data.order.pickupCode) !== code) {
       wx.showToast({ title: '请先查询待取餐订单', icon: 'none' })
       return
     }
@@ -249,17 +259,8 @@ Page({
 
   /** 清空输入，方便连续核销 */
   onReset() {
-    this.setData({
-      code: '',
-      order: null,
-      statusText: '',
-      itemText: '',
-      createdText: '',
-      verifiedText: '',
-      inputError: '',
-      queryState: '',
-      queryError: '',
-      verifyError: ''
-    })
+    if (this.data.verifying || this.data.scanning) return
+    this.invalidateLookup()
+    this.setData({ code: '' })
   }
 })

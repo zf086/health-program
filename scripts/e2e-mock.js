@@ -40,6 +40,7 @@ const appConfig = require(path.join(root, 'config.js'))
 const originalUseCloud = appConfig.USE_CLOUD
 appConfig.USE_CLOUD = false
 
+const demoSpace = require('../miniprogram/utils/demo-space.js')
 const services = require(path.join(root, 'services', 'index.js'))
 const dateUtil = require(path.join(root, 'utils', 'date.js'))
 const dishUtil = require(path.join(root, 'utils', 'dish.js'))
@@ -86,7 +87,7 @@ async function throws(name, fn, expectedMessage) {
 }
 
 function setSession(openid, role, name) {
-  const users = wx.getStorageSync('mvp_users') || []
+  const users = wx.getStorageSync(demoSpace + 'mvp_users') || []
   if (!users.some(function (u) { return u.openid === openid })) {
     users.push({
       openid: openid,
@@ -100,9 +101,9 @@ function setSession(openid, role, name) {
       activity: 'light',
       allergens: []
     })
-    wx.setStorageSync('mvp_users', users)
+    wx.setStorageSync(demoSpace + 'mvp_users', users)
   }
-  wx.setStorageSync('mvp_session', { openid: openid, role: role, name: name, loginAt: Date.now() })
+  wx.setStorageSync(demoSpace + 'mvp_session', { openid: openid, role: role, name: name, loginAt: Date.now() })
 }
 
 /* ---------------- 用例 ---------------- */
@@ -112,6 +113,20 @@ async function main() {
 
   /* 初始化与演示数据 */
   await services.ensureSeed()
+  const presetOrders = wx.getStorageSync(demoSpace + 'mvp_orders') || []
+  const presetMenus = wx.getStorageSync(demoSpace + 'mvp_menus') || []
+  const missingPresetDishes = []
+  presetOrders.forEach(function (order) {
+    const menu = presetMenus.find(function (m) {
+      return m.date === order.date && m.mealType === order.mealType
+    })
+    ;(order.items || []).forEach(function (item) {
+      if (!menu || menu.dishIds.indexOf(item.dishId) < 0) {
+        missingPresetDishes.push(order.date + ' ' + order.mealType + ':' + item.dishId)
+      }
+    })
+  })
+  ok('初始化预置订单菜品均属于对应日期餐次的初始菜谱', presetOrders.length > 0 && missingPresetDishes.length === 0, missingPresetDishes.join('、'))
   const dishes = await services.getDishes()
   eq('演示菜品 22 道', dishes.length, 22)
   ok('菜品带评分字段', typeof dishes[0].ratingAvg === 'number')
@@ -400,15 +415,15 @@ async function main() {
   eq('本地模式预览链接与 fileID 一致', uploaded.url, 'wxfile://tmp/test.jpg')
 
   /* 计数重算：人为改坏后能对齐回真实订单数 */
-  const allMenus = wx.getStorageSync('mvp_menus')
+  const allMenus = wx.getStorageSync(demoSpace + 'mvp_menus')
   const corruptTarget = allMenus.find(function (m) { return m.id === limitedMenu.id })
   corruptTarget.reservedCount = 99
-  wx.setStorageSync('mvp_menus', allMenus)
+  wx.setStorageSync(demoSpace + 'mvp_menus', allMenus)
 
   const rebuildResult = await services.rebuildCounters()
   ok('重算扫描到菜谱', rebuildResult.scanned > 0)
   ok('重算修复了不一致的计数', rebuildResult.fixed >= 1)
-  const fixedMenus = wx.getStorageSync('mvp_menus')
+  const fixedMenus = wx.getStorageSync(demoSpace + 'mvp_menus')
   const fixedTarget = fixedMenus.find(function (m) { return m.id === limitedMenu.id })
   eq('重算后计数等于真实订单数', fixedTarget.reservedCount, 1)
 

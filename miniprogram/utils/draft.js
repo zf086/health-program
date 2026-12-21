@@ -10,7 +10,8 @@
  * 只负责本地缓存读写，不碰任何业务数据。
  */
 
-const PREFIX = 'canteen_draft_v1:'
+const demoSpace = require('./demo-space.js')
+const PREFIX = demoSpace + 'canteen_draft_v1:'
 const GUEST = 'guest'
 const MAX_QTY = 3
 

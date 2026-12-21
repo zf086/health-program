@@ -1,3 +1,4 @@
+const demoSpace = require('../../utils/demo-space.js')
 const services = require('../../services/index.js')
 const dateUtil = require('../../utils/date.js')
 const dishUtil = require('../../utils/dish.js')
@@ -89,9 +90,9 @@ Page({
   /** 读取订单确认页留下的目标菜谱（仅用于恢复日期与餐次，不影响草稿数据） */
   consumeFocus() {
     try {
-      const focus = wx.getStorageSync('canteen_home_focus')
+      const focus = wx.getStorageSync(demoSpace + 'canteen_home_focus')
       if (!focus || !focus.date || !focus.mealType) return
-      wx.removeStorageSync('canteen_home_focus')
+      wx.removeStorageSync(demoSpace + 'canteen_home_focus')
       const validDate = (this.data.dates || []).some(function (d) {
         return d.date === focus.date
       })
